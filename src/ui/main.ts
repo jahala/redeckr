@@ -14,7 +14,7 @@ import { unlockPdf } from '../unlock/lazy'
 import { countVisit } from './count'
 import { kbdStep, type Grip, type KbdStep } from './kbd'
 import { loadFont } from './font'
-import { CLOSE, EARLIER, LATER, ROTATE } from './icons'
+import { CLOSE, EARLIER, LARGER, LATER, ROTATE } from './icons'
 import { registerServiceWorker } from './offline'
 import { sharpen, show, thumbnailFor } from './thumbs'
 
@@ -66,6 +66,7 @@ const heldHint = document.getElementById('held') as HTMLParagraphElement
 const grid = document.getElementById('page-grid') as HTMLOListElement
 const live = document.getElementById('live') as HTMLDivElement
 const status = document.getElementById('status') as HTMLSpanElement
+const about = document.getElementById('about') as HTMLParagraphElement
 
 type Phase = 'empty' | 'loading' | 'ready' | 'exporting'
 
@@ -282,6 +283,21 @@ async function readFile(file: File, at: number, total: number): Promise<Loaded<S
 /** Some 83 MB, on the first office file. */
 const GETTING_CONVERTER = 'Getting the Office converter ready. This happens once.'
 
+/** What pressed last: a finger that lands on a page may be about to drag it or
+ *  to scroll, so only a mouse opens a page by the page itself. */
+let pressedBy = ''
+document.addEventListener('pointerdown', (event) => { pressedBy = event.pointerType }, true)
+
+/** Show a page large, and come back to the page that was in view last. */
+function enlarge(index: number): void {
+  const { pages, sources } = assembly
+  void part(import('./look')).then(({ openLook }) => {
+    openLook(pages, sources, index, (page) => refocus(Math.max(assembly.pages.indexOf(page), 0), '.larger'))
+  }).catch((error: unknown) => {
+    showErrors('The page was not shown', [{ file: sources.get(pages[index]?.sourceId ?? '')?.name ?? '', reason: `could not be shown large. ${error instanceof Error ? error.message : String(error)}` }])
+  })
+}
+
 function tileFor(ref: PageRef, index: number): HTMLLIElement {
   const source = assembly.sources.get(ref.sourceId)
   if (source === undefined) throw new Error(`unknown source ${ref.sourceId}`)
@@ -315,6 +331,8 @@ function tileFor(ref: PageRef, index: number): HTMLLIElement {
       thumbBox.removeAttribute('aria-hidden')
       thumbBox.textContent = 'No picture of this page. It will still be in the PDF.'
     })
+
+  thumbBox.addEventListener('click', () => { if (pressedBy !== 'touch') enlarge(index) })
 
   const label = document.createElement('p')
   label.className = 'tile-label'
@@ -358,11 +376,13 @@ function tileFor(ref: PageRef, index: number): HTMLLIElement {
   })
   const discard = button('delete', CLOSE, 'Remove this page', `Remove page ${index + 1}`, () => remove(index))
 
+  const larger = button('larger', LARGER, 'Show large', `Show page ${index + 1} large`, () => enlarge(index))
+
   const tools = document.createElement('div')
   tools.className = 'tile-tools'
   tools.append(earlier, ordinal, later, rotate, discard)
 
-  tile.append(thumbBox, label, tools)
+  tile.append(thumbBox, larger, label, tools)
   setTabbable(tile, index === focusIndex)
 
   tile.addEventListener('dragstart', (event) => {
@@ -557,7 +577,7 @@ removedBar.querySelector('.dismiss')?.addEventListener('click', () => {
   refocus(focusIndex, '.tile')
 })
 document.addEventListener('keydown', (event) => {
-  if (removed === null || event.key.toLowerCase() !== 'z' || event.shiftKey || !(event.ctrlKey || event.metaKey)) return
+  if (removed === null || document.querySelector('dialog[open]') !== null || event.key.toLowerCase() !== 'z' || event.shiftKey || !(event.ctrlKey || event.metaKey)) return
   event.preventDefault()
   putBack()
 })
@@ -639,7 +659,7 @@ window.addEventListener('resize', fitPictures)
 render()
 
 loadFont()
-countVisit(status.parentElement!)
+countVisit(about)
 
 // Offline is a promise the app keeps by itself, after the first paint.
 registerServiceWorker(() => !begun && phase() === 'empty')

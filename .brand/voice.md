@@ -8,6 +8,7 @@ Plain and calm. Say what happened, then what the person can do about it.
 |-----|-----|
 | Add files | The first action |
 | Export PDF | The last action |
+| Show large | Seeing one page as large as the window allows |
 | Put it back | Undo for a removed page |
 
 ## Grammar & Formatting

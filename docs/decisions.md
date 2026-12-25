@@ -93,3 +93,12 @@ The owner chose it over GitHub Pages, "as long as we keep it dirt cheap". GitHub
 Cloudflare takes files of up to 25 MiB, and the converter has one of 162 MB. A storage service would have done, and has a price above a certain use. So the two large files are compressed and cut into pieces instead, and the app puts them together. The download fell from 262 to 83 MB. Compression by the host would make it about 52, and only on a host that does it.
 
 We serve the converter ourselves. Its publisher has a public address for it, with no fixed version and no promise that it stays, and whoever serves it could see who converts files and change what runs beside them.
+
+## 22. The first screen says what the app does, and a page can be shown large (2026-12-25)
+
+The owner found that the first screen of decision 15 promised that files stay on the device and never said what the app is for: "we havent at all explained what redeckr does". So the headline now says it, three small pictures under it show it, and the promise stands beside the button, where somebody decides to add a file.
+
+- **The pictures are drawn with the papers of the pile.** The page has to paint in under 40 KB, and photos of the screen would not fit in that.
+- **The sign that shows a page large is always in sight, in the page's corner.** With a mouse the page itself opens too. A finger on a page may be about to scroll or drag, so on a phone only the sign opens: the owner did not want it to get in the way of dragging.
+- **The large view only shows.** Turning and removing stay on the board, where the result can be seen among the other pages.
+- **The footer is the same on both screens.** It says that the app is free and open source and that visits are counted, and it has a way to report a problem.

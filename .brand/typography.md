@@ -22,7 +22,7 @@ One face for everything: Schibsted Grotesk, under the SIL Open Font License. The
 
 | Level | Size | Line Height | Weight | Use |
 |-------|------|------------|--------|-----|
-| h1 | clamp(2.5rem, 6.3vw, 5.75rem) | 0.96 | 800 | The promise on the first screen, letter spacing -0.035em |
+| h1 | clamp(2.5rem, 5.3vw, 5.2rem) | 0.96 | 800 | The headline of the first screen, letter spacing -0.035em |
 | h2 | 1.3125rem | 1.3 | 800 | Heading of a message |
 | lead | 1.3125rem | 1.45 | 400 | The sentence under the promise, the button on the band |
 | body | 1.125rem | 1.5 | 400 | Buttons, messages, page numbers |

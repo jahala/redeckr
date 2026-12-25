@@ -27,6 +27,7 @@ How code is written, tested and shipped here. The test commands and their times 
 | The app works in a folder, without the two headers, and leaves the caches of other sites alone | `tests/pages.spec.ts`, `tests/pages-office.spec.ts` |
 | Firefox and WebKit merge, convert and export | `tests/other-browsers.spec.ts`, in CI on Linux for Firefox and on a Mac for WebKit |
 | The build holds the licence of every part, and the page links to them | `tests/licences.spec.ts` |
+| A page can be shown large from its corner, as large as the window allows, and dragging it still moves it | `tests/look.spec.ts` |
 | Leaving with pages that were not exported asks first | `tests/unsaved-work.spec.ts` |
 | A refused file gives a reason and leaves the rest alone | `tests/errors.spec.ts` |
 | Each state of the page says in words what is going on | `tests/states.spec.ts` |

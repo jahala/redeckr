@@ -60,13 +60,14 @@ async function inTurn<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-async function renderPdfPage(source: Source, pageIndex: number): Promise<HTMLElement> {
+/** Draw a page of a PDF, `across` dots wide. */
+export async function drawPdfPage(source: Source, pageIndex: number, across: number): Promise<HTMLCanvasElement> {
   const doc = await openPdf(source)
   const page = await doc.getPage(pageIndex + 1)
   // Default viewport honors the page's own rotation metadata, so the
   // thumbnail shows exactly what the exported page will show.
   const base = page.getViewport({ scale: 1 })
-  const viewport = page.getViewport({ scale: THUMB_WIDTH / base.width })
+  const viewport = page.getViewport({ scale: across / base.width })
   const canvas = document.createElement('canvas')
   canvas.width = Math.ceil(viewport.width)
   canvas.height = Math.ceil(viewport.height)
@@ -106,7 +107,7 @@ export function thumbnailFor(source: Source, pageIndex: number): Promise<HTMLEle
   const key = `${source.id}:${pageIndex}`
   let element = rendered.get(key)
   if (element === undefined) {
-    element = source.kind === 'pdf' ? inTurn(() => renderPdfPage(source, pageIndex)) : renderImage(source)
+    element = source.kind === 'pdf' ? inTurn(() => drawPdfPage(source, pageIndex, THUMB_WIDTH)) : renderImage(source)
     rendered.set(key, element)
   }
   return element
@@ -130,16 +131,26 @@ export function fitted(width: number, height: number, rotation: Rotation): { sha
   return { shape: 1 / shownHeight, across: onItsSide ? shownHeight : shownWidth }
 }
 
+export interface Size {
+  readonly width: number
+  readonly height: number
+}
+
+/** The size a picture was made in, however small it is shown now. */
+export function sizeOf(picture: HTMLElement): Size {
+  return drawings.get(picture)
+    ?? (picture instanceof HTMLImageElement
+      ? { width: picture.naturalWidth, height: picture.naturalHeight }
+      : picture instanceof HTMLCanvasElement ? picture : { width: 1, height: 1 })
+}
+
 /** Put a picture in the middle of its box, turned.
  *
  *  It is placed by its corner and an upright one has no transform, because a
  *  browser puts a plain box on whole dots, and a moved one between them, where
  *  it blurs. */
 export function show(box: HTMLElement, picture: HTMLElement, rotation: Rotation): void {
-  const { width, height } = drawings.get(picture)
-    ?? (picture instanceof HTMLImageElement
-      ? { width: picture.naturalWidth, height: picture.naturalHeight }
-      : picture instanceof HTMLCanvasElement ? picture : { width: 1, height: 1 })
+  const { width, height } = sizeOf(picture)
   const { shape, across } = fitted(width, height, rotation)
   const down = across * (height / width) * shape
   box.style.aspectRatio = String(shape)

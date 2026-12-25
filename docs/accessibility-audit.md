@@ -12,10 +12,11 @@ Tab; keyboard reach proven by doing the whole job without a mouse.
 
 | State | What is on screen | Judged |
 | --- | --- | --- |
-| empty | the promise, what to add, and a band with Add files and the drop hint | automated + eye |
+| empty | what the app does, a band with Add files and the promise, and three pictures of the steps | automated + eye |
 | loading | which file is being read and out of how many, and a band that fills: on the first screen until there is a page, then above the board | automated + eye |
 | ready | page grid, per-page move, rotate and remove, Export live | automated + eye |
 | ready, page removed | the same, with a bar that offers to put the page back | automated + eye |
+| ready, one page large | the page alone, its number and file name in words, buttons for the page before and after, and Close | automated + eye |
 | ready, mid-drag | the picture in flight faded, a piece of the band where the page will land | automated + eye |
 | ready, page held | a hint in words above the board, a blue outline round the page | automated + eye |
 | ready, saved | a band that says how many pages the PDF has | automated + eye |
@@ -57,7 +58,7 @@ failure — a state signalled by fading the thing that carries the words:
   When it goes away, the one on the board takes the focus, and the other way
   round.
 - The grid is one composite widget, not two stops per page: exactly one tile is
-  tabbable and its four buttons ride with it. Two hundred pages cost the
+  tabbable and its five buttons ride with it. Two hundred pages cost the
   keyboard five stops, not a thousand.
 - Inside the grid, arrows walk pages; Space or Enter grabs, arrows carry,
   Space/Enter drops, Escape puts back. `#kbd-hint` describes it, and the list
