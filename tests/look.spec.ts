@@ -154,6 +154,22 @@ it('opens on a phone from the sign, and not from a finger on the page', async ()
   expect(await seen(page)).toMatchObject({ inside: true, fills: true })
 })
 
+it('gives the keyboard back in the same step as it closes', async () => {
+  const page = await board()
+  await page.locator('.larger').nth(2).click()
+  await page.waitForSelector('dialog.look')
+  const after = await page.evaluate(() => {
+    (document.querySelector('.look-close') as HTMLElement).click()
+    const back = document.activeElement?.getAttribute('aria-label')
+    const first = document.querySelector('.tile') as HTMLElement
+    first.focus()
+    return new Promise<unknown>((resolve) => {
+      setTimeout(() => resolve({ back, stays: document.activeElement === first }), 100)
+    })
+  })
+  expect(after).toEqual({ back: 'Show page 3 large', stays: true })
+})
+
 it('leaves the board alone while it is open', async () => {
   const page = await board()
   await page.locator('.delete').nth(2).click()
