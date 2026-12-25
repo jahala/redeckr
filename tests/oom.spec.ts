@@ -82,3 +82,23 @@ it('says what to do with a file that is not what its name says', async () => {
       + ' Open it in the program it was made with, save it as a PDF, and add that.',
   ])
 }, 200_000)
+
+it.each([1, 2, 3, 4, 5, 6])('DECK3 fits %i', async () => {
+  const page = await openApp(await app.browser.newContext(), app.origin)
+  await addFiles(page, [droppedFile('photos.pptx', await deckWithPictures(Array.from({ length: 3 }, (_, i) => blankPng(10_000 + i, 10_000))))])
+  expect(await refusals(page)).toEqual([])
+  await page.context().close()
+}, 200_000)
+it('DECK3 needs more than 1 GB', async () => {
+  const page = await openApp(await app.browser.newContext(), app.origin, () => {
+    const Memory = WebAssembly.Memory
+    WebAssembly.Memory = class extends Memory {
+      constructor(limits: WebAssembly.MemoryDescriptor) {
+        if (limits.initial > 16_384) throw new RangeError('no')
+        super(limits)
+      }
+    }
+  })
+  await addFiles(page, [droppedFile('photos.pptx', await deckWithPictures(Array.from({ length: 3 }, (_, i) => blankPng(10_000 + i, 10_000))))])
+  expect(await refusals(page)).toHaveLength(1)
+}, 200_000)

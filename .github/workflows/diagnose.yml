@@ -6,12 +6,12 @@ permissions:
   contents: read
 jobs:
   look:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.what == 'mac' && 'macos-latest' || 'ubuntu-latest' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        what: [probe, full1, full2, full3, full4]
+        what: [mac, firefox, deck, stress1, stress2, stress3, stress4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -25,11 +25,23 @@ jobs:
           path: public/engine/lowa
           key: engine-${{ hashFiles('scripts/engine-pin.json') }}
       - run: npm run engine
-      - if: matrix.what == 'probe'
+      - if: matrix.what == 'mac'
         run: |
+          sysctl hw.memsize hw.ncpu
           node scripts/probe-webgl.mjs headless
-          LIBGL_ALWAYS_SOFTWARE=1 node scripts/probe-webgl.mjs headless
-          xvfb-run -a node scripts/probe-webgl.mjs headed
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a node scripts/probe-webgl.mjs headed
-      - if: matrix.what != 'probe'
-        run: npx vitest run --project engine --disable-console-intercept
+          npx vitest run --project engine tests/other-browsers.spec.ts -t webkit --disable-console-intercept
+      - if: matrix.what == 'firefox'
+        run: for i in 1 2 3; do xvfb-run -a npx vitest run --project engine tests/other-browsers.spec.ts -t firefox --disable-console-intercept; done
+      - if: matrix.what == 'deck'
+        run: npx vitest run --project engine tests/oom.spec.ts -t DECK3 --disable-console-intercept
+      - if: startsWith(matrix.what, 'stress')
+        run: |
+          for round in 1 2 3 4 5 6 7 8; do
+            for n in 1 2 3 4; do
+              npx vitest run --project engine tests/interrupted-download.spec.ts -t without --disable-console-intercept > "out-$round-$n.txt" 2>&1 &
+            done
+            wait
+            for n in 1 2 3 4; do
+              if grep -q "Tests .*failed" "out-$round-$n.txt"; then echo "STRESS $round-$n failed"; tail -60 "out-$round-$n.txt"; else echo "STRESS $round-$n ok"; fi
+            done
+          done

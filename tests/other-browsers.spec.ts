@@ -6,7 +6,7 @@ import { addFiles, corpusFile, droppedFile, exportedPdf, openApp, refusals, star
 import { fixtureBytes, makePdf, pdfTextByPage } from './helpers'
 
 it.each([firefox, webkit].map((type) => [type.name(), type] as const))('merges and converts in %s', async (_name, type) => {
-  const app = await startApp({ engine: true, pages: true, type })
+  const app = await startApp({ engine: true, pages: true, type, headless: !(process.platform === 'linux' && type === firefox) })
   try {
     const page = await openApp(await app.browser.newContext(), app.origin)
     await page.waitForFunction(() => crossOriginIsolated && document.readyState === 'complete')

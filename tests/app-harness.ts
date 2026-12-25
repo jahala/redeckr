@@ -62,8 +62,8 @@ export interface ServedApp {
  *  `pages` makes the server behave like GitHub Pages. `count` is where visits
  *  are counted; without it the build counts none. */
 export async function startApp(
-  { engine, pages = false, type = chromium, count }:
-  { engine: boolean; pages?: boolean; type?: BrowserType; count?: string },
+  { engine, pages = false, type = chromium, headless = true, count }:
+  { engine: boolean; pages?: boolean; type?: BrowserType; headless?: boolean; count?: string },
 ): Promise<ServedApp> {
   let log: ServedFile[] = []
   const roots: Root[] = [await buildApp([], count)]
@@ -74,7 +74,7 @@ export async function startApp(
     (file) => log.push(file),
     pages ? { folder: '/redeckr/', isolated: false } : {},
   )
-  const browser = await type.launch()
+  const browser = await type.launch({ headless })
   const goDark = async (): Promise<void> => {
     if (!server.listening) return
     const closed = new Promise<void>((resolve) => { server.close(() => resolve()) })
@@ -149,7 +149,7 @@ export async function settled(page: Page): Promise<void> {
   await page.waitForFunction(
     () => !['loading', 'exporting'].includes(document.body.dataset.phase ?? ''),
     null,
-    { timeout: 240_000 },
+    { timeout: 60_000 },
   )
 }
 
