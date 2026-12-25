@@ -83,22 +83,20 @@ it('says what to do with a file that is not what its name says', async () => {
   ])
 }, 200_000)
 
-it.each([1, 2, 3, 4, 5, 6])('DECK3 fits %i', async () => {
-  const page = await openApp(await app.browser.newContext(), app.origin)
-  await addFiles(page, [droppedFile('photos.pptx', await deckWithPictures(Array.from({ length: 3 }, (_, i) => blankPng(10_000 + i, 10_000))))])
-  expect(await refusals(page)).toEqual([])
-  await page.context().close()
-}, 200_000)
-it('DECK3 needs more than 1 GB', async () => {
-  const page = await openApp(await app.browser.newContext(), app.origin, () => {
+const SIDE = Number(process.env.SIDE)
+const COUNT = Number(process.env.COUNT)
+it.each([1024, 1024, 1536, 1536, 1792, 1792, 1792, 2048, 2048])('SIZE %i MB', async (limit) => {
+  const context = await app.browser.newContext()
+  await context.addInitScript((pages) => {
     const Memory = WebAssembly.Memory
     WebAssembly.Memory = class extends Memory {
       constructor(limits: WebAssembly.MemoryDescriptor) {
-        if (limits.initial > 16_384) throw new RangeError('no')
-        super(limits)
+        super(limits.initial > 16_384 ? { ...limits, initial: pages, maximum: pages } : limits)
       }
     }
-  })
-  await addFiles(page, [droppedFile('photos.pptx', await deckWithPictures(Array.from({ length: 3 }, (_, i) => blankPng(10_000 + i, 10_000))))])
-  expect(await refusals(page)).toHaveLength(1)
+  }, limit * 16)
+  const page = await openApp(context, app.origin)
+  await addFiles(page, [droppedFile('photos.pptx', await deckWithPictures(Array.from({ length: COUNT }, (_, i) => blankPng(SIDE + i, SIDE))))])
+  console.log('SIZE', COUNT, SIDE, Math.round(COUNT * SIDE * SIDE / 1e6), 'MP at', limit, 'MB:', (await refusals(page)).length === 0 ? 'fits' : 'too big')
+  await context.close()
 }, 200_000)

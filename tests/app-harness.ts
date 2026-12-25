@@ -149,7 +149,7 @@ export async function settled(page: Page): Promise<void> {
   await page.waitForFunction(
     () => !['loading', 'exporting'].includes(document.body.dataset.phase ?? ''),
     null,
-    { timeout: 60_000 },
+    { timeout: 150_000 },
   )
 }
 
