@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>organizer-ui · redeckr</title>
+<link rel="stylesheet" href="loop.css">
+<body>
+<script type="text/markdown" id="loop">
+# Arranging pages should feel like moving paper
+**Goal.** The one surface everything lives on: a stream of page thumbnails from every loaded document, drag to reorder across sources, rotate or delete per page, one export button.
+
+## Why it exists
+
+The bar is physical intuition — direct, certain, no surprises about where a page will land.
+
+This loop consumes [assemble-core](assemble-core.tend.html)'s engine and adds only interaction. It carries the app's whole feel: if this surface hesitates, the product reads as untrustworthy no matter how correct the export is.
+
+## The shape
+
+The declared structure — what the agent check below judges the built UI against.
+Structural only: regions, hierarchy, states. Never pixel design.
+
+```wireframe
+┌ top bar: name · add files · export ──────────────────┐
+├──────────────────────────────────────────────────────┤
+│ page stream (thumbnails, every source, in order)     │
+│ ┌────┐ ┌────┐ ┌────┐ ┌────┐                          │
+│ │ p1 │ │ p2 │ │ p3 │ │ …  │   drag / arrow keys      │
+│ └────┘ └────┘ └────┘ └────┘   to reorder             │
+│   under each page: file and page · earlier · number  │
+│             · later · rotate · remove                │
+│ after a removal: a bar that puts the page back       │
+│ foot: how many pages from how many files · licences  │
+└──────────────────────────────────────────────────────┘
+states: empty (a first screen of its own: the privacy promise, add files)
+     → loading → ready → exporting → saved
+     → error (readable words, session survives)
+```
+
+**Rubric** (comparison, never appraisal): (1) regions — a toolbar carrying add
+and export, one dominant page stream; (2) hierarchy — thumbnails dominate,
+per-page controls stay secondary; (3) states — each captured state visually
+distinct and legible: empty invites, error reads as words, not wreckage;
+(4) drift — nothing load-bearing on screen that the shape does not declare.
+
+## Tests
+- [x] (code) keyboard-only reorder works — grab, move, drop with arrow keys · tests/kbd.spec.ts @730de09e9b2d30 · by cli
+- [ ] (agent) the built UI realizes the wireframe — regions, hierarchy, per-state distinctness — judged on the screenshot audit set against ## The shape's rubric · tests/ui-audit/
+- [ ] (human) it feels like moving paper: instant, certain, no ghost jumps
+
+## Needs #assemble-core
+## For #the-assembler
+## Tried
+- 2026-12-25 the agent check is open again: its mark was earned in the August trial, and every mark is earned again in this repository. The screens it judged are in `tests/ui-audit/`
+- 2026-08-18 UIDESIGN-1 pilot: the vision judge (a separate agent, never the builder) compared the screenshot audit set (empty/ready/error; loading/exporting uncaptured — sub-second transients) against The shape's rubric — PASS, with real teeth: found the rotate/delete controls always-visible where the shape declared hover/focus (drift to reconcile, UI or shape — owner's taste call), noted static shots cannot prove reorder motion, flagged the empty state's text-only drop affordance. Stamped via --judge; full rationale in the session record
+- 2026-07-02 scope-out: no zoom/preview modal in the first pass — thumbnails must carry recognition on their own before we add escape hatches
+</script>
+<script src="loop.js"></script>

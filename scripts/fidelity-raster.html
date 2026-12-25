@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- The rasteriser half of scripts/fidelity-render.mjs: pdf.js draws each page
+     of a PDF to a canvas and hands back PNGs. Loaded from the repo's own
+     pdfjs-dist so what draws the judged images is the same renderer the app
+     draws thumbnails with. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>fidelity rasteriser</title>
+  </head>
+  <body>
+    <script type="module">
+      import * as pdfjs from '/node_modules/pdfjs-dist/build/pdf.mjs'
+
+      pdfjs.GlobalWorkerOptions.workerSrc = '/node_modules/pdfjs-dist/build/pdf.worker.min.mjs'
+      window.rasterReady = true
+
+      const toBytes = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+
+      // Returns one base64 PNG per page, scaled so each page is `width` wide.
+      window.rasterise = async (base64, width) => {
+        const doc = await pdfjs.getDocument({ data: toBytes(base64) }).promise
+        const images = []
+        for (let number = 1; number <= doc.numPages; number++) {
+          const page = await doc.getPage(number)
+          const scale = width / page.getViewport({ scale: 1 }).width
+          const viewport = page.getViewport({ scale })
+          const canvas = document.createElement('canvas')
+          canvas.width = Math.round(viewport.width)
+          canvas.height = Math.round(viewport.height)
+          const context = canvas.getContext('2d')
+          // PDF pages are transparent; a reader sees them on white paper.
+          context.fillStyle = '#ffffff'
+          context.fillRect(0, 0, canvas.width, canvas.height)
+          await page.render({ canvasContext: context, viewport }).promise
+          images.push(canvas.toDataURL('image/png').split(',')[1])
+        }
+        return images
+      }
+    </script>
+  </body>
+</html>

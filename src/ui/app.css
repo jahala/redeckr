@@ -1,0 +1,410 @@
+/* The look is described in .brand/DESIGN.md. Colours, sizes and shadows come
+   from its tokens. The numbers here are layout. */
+@import '../../.brand/tokens.css';
+
+/* Arial, stretched to the widths of Schibsted Grotesk, so that nothing moves
+   when the font arrives after the first paint (src/ui/font.ts). */
+@font-face {
+  font-family: 'Schibsted stand-in';
+  font-weight: 400 600;
+  src: local('Arial');
+  size-adjust: 102.8%;
+  ascent-override: 95%;
+  descent-override: 25.1%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Schibsted stand-in';
+  font-weight: 700 900;
+  src: local('Arial Bold'), local('Arial');
+  size-adjust: 102.6%;
+  ascent-override: 95.2%;
+  descent-override: 25.1%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --side: clamp(16px, 3vw, 40px);
+  --name: 1.6875rem;
+  --focus: var(--redeckr-text);
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--redeckr-bg);
+  color: var(--redeckr-text);
+  font: 400 var(--redeckr-text-body)/var(--redeckr-leading-body) var(--redeckr-font-body);
+  font-synthesis: none;
+}
+
+button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+a { color: inherit; text-underline-offset: 0.2em; }
+svg { display: block; }
+ul, ol { padding: 0; list-style: none; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The frame: a bar at the top and a line at the bottom. */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  min-height: 76px;
+  padding: 16px var(--side);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--name);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.brand svg { width: 36px; height: 36px; fill: var(--redeckr-text); }
+.brand .band { fill: var(--redeckr-primary); }
+.act { display: flex; gap: 12px; }
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px var(--side);
+  font-size: var(--redeckr-text-small);
+}
+
+.foot span:empty { display: none; }
+
+/* The line about counting has a row of its own where there is no room for three. */
+@media (max-width: 560px) {
+  .foot { flex-wrap: wrap; gap: 4px 16px; }
+  .counted { order: -1; flex-basis: 100%; }
+}
+
+.main, .plain {
+  padding: 14px 22px;
+  border-radius: var(--redeckr-radius-button);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.main { background: var(--redeckr-primary); color: var(--redeckr-paper); }
+.main:hover { background: var(--redeckr-primary-deep); }
+.plain { box-shadow: inset 0 0 0 2px var(--redeckr-quiet); }
+.plain:hover { box-shadow: inset 0 0 0 2px var(--redeckr-text); }
+
+/* Switched off, and still readable: the text colour at 70%. */
+.main:disabled { background: var(--redeckr-bg); color: #14213db3; }
+.plain:disabled { box-shadow: inset 0 0 0 2px var(--redeckr-bar); color: #14213db3; }
+
+/* The first screen: one band across the page, round the pile. The band has the
+   button on it, or says how far the reading has come. */
+[data-screen='first'] { --side: max(clamp(16px, 3vw, 40px), (100vw - var(--redeckr-container-max)) / 2); }
+[data-screen='first'] .act,
+[data-screen='first'] .grid,
+[data-screen='first'] #kbd-hint,
+[data-screen='board'] .first { display: none; }
+.first { display: contents; }
+
+[data-screen='first'] main {
+  flex: 1;
+  display: grid;
+  grid-template: 1fr auto minmax(110px, 0.62fr) / minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+
+.say { grid-area: 1 / 1; align-self: end; padding: 0 24px 36px var(--side); }
+
+.say h2 {
+  font-size: var(--redeckr-text-h1);
+  font-weight: 800;
+  line-height: var(--redeckr-leading-h1);
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+.say p {
+  max-width: 25em;
+  margin-top: 22px;
+  font-size: var(--redeckr-text-lead);
+  line-height: var(--redeckr-leading-lead);
+  text-wrap: pretty;
+}
+
+.pile {
+  grid-area: 1 / 2 / 4 / 3;
+  align-self: center;
+  z-index: 1;
+  height: min(78vh, 720px, 56vw);
+  margin-right: calc(var(--side) + 1vw);
+}
+
+.strip, [data-screen='first'] .busy {
+  grid-area: 2 / 1 / 3 / 3;
+  align-self: center;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px 24px;
+  min-height: 106px;
+  padding: 20px var(--side);
+  background: var(--redeckr-primary);
+  color: var(--redeckr-paper);
+  box-shadow: 0 8px 18px #14213d40;
+  --focus: var(--redeckr-paper);
+}
+
+.strip .main { padding: 20px 34px; background: var(--redeckr-paper); color: var(--redeckr-text); font-size: var(--redeckr-text-lead); }
+.strip .main:hover { background: var(--redeckr-bg); }
+
+/* How far something has come: in words, and as a band that fills. */
+.busy { max-width: 720px; margin-bottom: 28px; }
+.busy p { display: flex; justify-content: space-between; gap: 2px 16px; margin-bottom: 8px; }
+.busy b { min-width: 0; overflow-wrap: anywhere; }
+.busy span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.busy i { display: block; height: 14px; overflow: hidden; border-radius: var(--redeckr-radius-paper); background: var(--redeckr-bar); }
+.busy i::before { content: ''; display: block; width: var(--share, 40%); height: 100%; background: var(--redeckr-primary); }
+
+[data-screen='first'] .busy {
+  position: relative;
+  max-width: none;
+  margin: 0;
+  font-size: var(--redeckr-text-lead);
+  line-height: 1.35;
+}
+
+[data-screen='first'] .busy p { flex: 1; margin: 0; }
+[data-screen='first'] .busy i { position: absolute; inset: auto 0 0; height: 10px; border-radius: 0; background: var(--redeckr-primary-deep); }
+[data-screen='first'] .busy i::before { background: var(--redeckr-paper); }
+
+/* The board. */
+[data-screen='board'] .top { background: var(--redeckr-paper); }
+[data-screen='board'] main { flex: 1; padding: 24px var(--side) 40px; }
+
+.saved { margin-bottom: 4px; padding: 18px var(--side); background: var(--redeckr-primary); color: var(--redeckr-paper); font-weight: 700; }
+
+.errors {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 860px;
+  margin: 24px var(--side) 4px;
+  padding: 16px 10px 18px 20px;
+  border: 2px solid var(--redeckr-error);
+  border-radius: var(--redeckr-radius-button);
+  background: var(--redeckr-paper);
+}
+
+.errors h2 { margin-bottom: 12px; font-size: var(--redeckr-text-h2); font-weight: 800; line-height: var(--redeckr-leading-h2); }
+.errors h2, .errors b { color: var(--redeckr-error); }
+.errors li { overflow-wrap: anywhere; text-wrap: pretty; }
+.errors li + li { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--redeckr-bar); }
+.dismiss { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--redeckr-radius-button); }
+.errors .dismiss:hover { background: var(--redeckr-bg); }
+.held-hint { margin-bottom: 24px; font-weight: 700; }
+
+.grid {
+  --gap: 40px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+  gap: 36px var(--gap);
+  align-items: end;
+}
+
+.tile { position: relative; border-radius: var(--redeckr-radius-paper); outline-offset: 8px; cursor: grab; }
+.tile:active { cursor: grabbing; }
+
+/* The picture of a page. src/ui/thumbs.ts works out the shape of the space it
+   takes and how wide the picture is in it, also when the page is turned. */
+.thumb-box { position: relative; aspect-ratio: 210 / 297; }
+
+.thumb-box > * {
+  position: absolute;
+  background: var(--redeckr-paper);
+  box-shadow: var(--redeckr-shadow-rest);
+}
+
+.tile:hover .thumb-box > * { box-shadow: var(--redeckr-shadow-lift); }
+
+.thumb-box.pending, .thumb-box.failed { background: var(--redeckr-paper); box-shadow: var(--redeckr-shadow-rest); }
+
+.thumb-box.failed {
+  display: grid;
+  place-content: center;
+  padding: 12px;
+  font-size: var(--redeckr-text-small);
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* Under each page: a bar with the name, and the buttons, which line up with the
+   words in it. */
+.tile-label {
+  --in: 12px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px var(--in) 9px;
+  border-radius: var(--redeckr-radius-paper);
+  background: var(--redeckr-bar);
+  font-size: var(--redeckr-text-small);
+  line-height: var(--redeckr-leading-small);
+}
+
+.tile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-page { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+.tile-tools { display: flex; align-items: center; margin: 4px -3px 0; }
+
+.tile-tools button {
+  flex: 0 1 38px;
+  min-width: 24px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--redeckr-radius-button);
+}
+
+.tile-tools button:hover:not(:disabled) { background: var(--redeckr-bar); }
+.tile-tools button:disabled { color: var(--redeckr-quiet); }
+.tile-tools .rotate { margin-left: auto; }
+.tile-ordinal { min-width: 22px; font-weight: 800; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Moving a page. The one being moved fades and its words do not. A piece of the
+   band stands where it will land. */
+.drag-source .thumb-box { opacity: 0.35; }
+
+.drop-before::before, .drop-after::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 88px;
+  width: 10px;
+  border-radius: var(--redeckr-radius-paper);
+  background: var(--redeckr-primary);
+}
+
+.drop-before::before { left: calc(var(--gap) / -2 - 5px); }
+.drop-after::after { right: calc(var(--gap) / -2 - 5px); }
+.tile.grabbed { outline: 4px solid var(--redeckr-primary); }
+.grabbed .thumb-box > * { box-shadow: var(--redeckr-shadow-lift); }
+
+.dragging-files::after {
+  content: 'Let go, and the files are added';
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 3;
+  padding: 28px;
+  background: var(--redeckr-primary);
+  color: var(--redeckr-paper);
+  font-size: var(--name);
+  font-weight: 800;
+  text-align: center;
+}
+
+/* While the PDF is made the board stands still. The pictures say so, and the
+   words stay readable. */
+[data-phase='exporting'] .grid { pointer-events: none; }
+[data-phase='exporting'] .thumb-box { opacity: 0.5; }
+[data-phase='exporting'] .tile-tools button { color: var(--redeckr-quiet); }
+
+/* The way back after removing a page. It stays in sight while the board
+   scrolls, and has a place of its own below the last page. */
+.removed {
+  --focus: var(--redeckr-paper);
+  position: sticky;
+  bottom: 16px;
+  z-index: 2;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 2 * var(--side));
+  padding: 8px 8px 8px 20px;
+  border-radius: var(--redeckr-radius-button);
+  background: var(--redeckr-text);
+  color: var(--redeckr-paper);
+  box-shadow: var(--redeckr-shadow-lift);
+}
+
+#removed-text { min-width: 0; overflow-wrap: anywhere; }
+
+#put-back {
+  padding: 12px 16px;
+  border-radius: var(--redeckr-radius-button);
+  box-shadow: inset 0 0 0 2px var(--redeckr-bar);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.removed button:hover { background: #fff2; }
+
+/* A phone has nothing to drop from. */
+@media (hover: none) { #drop-hint { display: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .thumb-box > * { transition: box-shadow var(--redeckr-dur-micro); }
+  .busy.unknown i::before { animation: fill 2.6s ease-in-out infinite alternate; }
+  @keyframes fill { from { width: 8%; } to { width: 92%; } }
+}
+
+@media (max-width: 860px) {
+  [data-screen='first'] main { grid-template: auto 170px auto 140px / 1fr; align-content: start; }
+  .say { padding: 26px var(--side) 0; }
+  .strip, [data-screen='first'] .busy { grid-area: 3 / 1; justify-content: center; min-height: 0; padding: 16px var(--side); }
+  .strip .main { width: min(360px, 100%); }
+  #drop-hint { display: none; }
+  [data-screen='first'] .busy { padding-bottom: 22px; font-size: var(--redeckr-text-body); }
+  [data-screen='first'] .busy p { flex-wrap: wrap; justify-content: flex-start; }
+  .pile { grid-area: 2 / 1 / 5 / 2; height: 360px; margin: 26px auto 0; }
+}
+
+@media (max-width: 560px) {
+  [data-screen='board'] .top { flex-wrap: wrap; }
+  .act { width: 100%; }
+  .act button { flex: 1; }
+  .grid { --gap: 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 28px; }
+  .tile-label { --in: 8px; }
+  .tile-tools { margin-inline: -4px; }
+  .tile-tools button { flex-basis: 34px; height: 42px; }
+  .removed { width: 100%; justify-content: space-between; }
+}
+
+@media (max-width: 380px) {
+  .grid { --gap: 18px; }
+  .tile-tools button { flex-basis: 30px; }
+  .removed { flex-wrap: wrap; }
+}
+
+/* LibreOffice's window (src/engine/client.ts). Out of sight and still laid out:
+   browsers pause the drawing loop of a frame that is not displayed. */
+.engine-frame {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}

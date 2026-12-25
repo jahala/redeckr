@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>reDeckr: many files in, one PDF out</title>
+    <meta name="description" content="Merge PDFs, photos, Word, Excel and PowerPoint files into one PDF. Your files stay on your device." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://redeckr.com/" />
+    <meta property="og:title" content="reDeckr: many files in, one PDF out" />
+    <meta property="og:description" content="Merge PDFs, photos, Word, Excel and PowerPoint files into one PDF. Your files stay on your device." />
+    <meta property="og:image" content="https://redeckr.com/share.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23E3E8EF' d='M0 0h32v32H0z'/%3E%3Cg transform='translate(3.2 3.2) scale(.8)'%3E%3Cpath d='M7 1h18v8.5H7zM7 22.5h18V31H7z' fill='%2314213D'/%3E%3Cpath d='M2 12.5h28v7H2z' fill='%232140D6'/%3E%3C/g%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="top">
+      <h1 class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 1h18v8.5H7zM7 22.5h18V31H7z" /><path d="M2 12.5h28v7H2z" class="band" /></svg>reDeckr</h1>
+      <div class="act">
+        <button id="add-files" class="plain" type="button">Add files</button>
+        <button id="export" class="main" type="button">Export PDF</button>
+      </div>
+    </header>
+    <!-- What it accepts is set by src/ui/main.ts. -->
+    <input id="file-input" type="file" multiple hidden />
+    <p id="saved" class="saved" hidden></p>
+    <div id="errors" class="errors" role="alert" hidden>
+      <div>
+        <h2></h2>
+        <ul></ul>
+      </div>
+      <button class="dismiss" type="button" aria-label="Close" title="Close"></button>
+    </div>
+    <main id="board">
+      <div id="first" class="first">
+        <div class="say">
+          <h2>Your&nbsp;files&nbsp;stay<br />on&nbsp;this&nbsp;device.</h2>
+          <p>Add PDFs, photos, Word, Excel or PowerPoint, and get one PDF back.</p>
+        </div>
+        <svg class="pile" viewBox="0 0 490 560" aria-hidden="true"><g transform="translate(8 52) rotate(-6) scale(1.42)"><rect x="2" y="4" width="240" height="170" opacity=".16"/><rect width="240" height="170" fill="#fff"/><rect x="10" y="10" width="220" height="150" fill="#BFD9E6"/><path d="M10 122 72 62l38 40 34-30 86 74v14H10z" fill="#5E7F8F"/><path d="M10 160v-24q60-22 110-6t110-8v38z" fill="#33505C"/></g><g transform="translate(146 80) rotate(7) scale(1.12)"><rect x="2" y="4" width="300" height="169" opacity=".16"/><rect width="300" height="169" fill="#fff"/><rect x="24" y="112" width="30" height="34" fill="#C9CED4"/><rect x="66" y="98" width="30" height="48" fill="#C9CED4"/><rect x="108" y="102" width="30" height="44" fill="#C9CED4"/><rect x="150" y="76" width="30" height="70" fill="#C9CED4"/><rect x="192" y="54" width="30" height="92" fill="#2140D6"/><path fill="#23282D" stroke="#23282D" stroke-width="2" stroke-linejoin="round" d="M23 23h148v10h-148z"/><path fill="#C9CED4" stroke="#C9CED4" stroke-width="2" stroke-linejoin="round" d="M247 61h32v3h-32zM247 75h29.96v3h-29.96zM247 89h27.92v3h-27.92zM247 103h19.08v3h-19.08z"/></g><g transform="translate(112 118) rotate(3) scale(1.5)"><rect x="2" y="4" width="210" height="270" opacity=".16"/><rect width="210" height="270" fill="#fff"/><rect x="20" y="48" width="170" height="20" fill="#2140D6"/><path stroke="#C9CED4" stroke-width="1.5" d="M20 68h170M20 90h170M20 112h170M20 134h170M20 156h170M20 178h170M20 200h170M20 222h170M20 244h170"/><path fill="#23282D" stroke="#23282D" stroke-width="2" stroke-linejoin="round" d="M21 25h88v7h-88z"/><path fill="#A9B0B7" stroke="#A9B0B7" stroke-width="2" stroke-linejoin="round" d="M27 78h50v3h-50zM101 78h19v3h-19zM151 78h23v3h-23zM27 100h43v3h-43zM101 100h25v3h-25zM151 100h29v3h-29zM27 122h49v3h-49zM101 122h18v3h-18zM151 122h22v3h-22zM27 144h42v3h-42zM101 144h24v3h-24zM151 144h28v3h-28zM27 166h48v3h-48zM101 166h17v3h-17zM151 166h21v3h-21zM27 188h41v3h-41zM101 188h23v3h-23zM151 188h27v3h-27zM27 210h47v3h-47zM101 210h16v3h-16zM151 210h20v3h-20zM27 232h40v3h-40zM101 232h22v3h-22zM151 232h26v3h-26z"/></g><g transform="translate(62 84) rotate(-1.5) scale(1.52)"><rect x="2" y="4" width="210" height="297" opacity=".16"/><rect width="210" height="297" fill="#fff"/><path fill="#23282D" stroke="#23282D" stroke-width="2" stroke-linejoin="round" d="M27 35h41.4v6h-41.4zM27 253h35.2v3h-35.2z"/><path fill="#C9CED4" stroke="#C9CED4" stroke-width="2" stroke-linejoin="round" d="M27 67h156v3h-156zM27 81h146.52v3h-146.52zM27 95h137.04v3h-137.04zM27 109h156v3h-156zM27 123h95.96v3h-95.96zM27 153h156v3h-156zM27 167h146.52v3h-146.52zM27 181h137.04v3h-137.04zM27 195h156v3h-156zM27 209h146.52v3h-146.52zM27 223h95.96v3h-95.96z"/></g></svg>
+        <div id="strip" class="strip">
+          <button id="start" class="main" type="button">Add files</button>
+          <span id="drop-hint">or drop them anywhere on this page</span>
+        </div>
+      </div>
+      <div id="busy" class="busy" hidden>
+        <p><b id="busy-text"></b> <span id="busy-count"></span></p>
+        <i></i>
+      </div>
+      <p id="held" class="held-hint" hidden></p>
+      <ol id="page-grid" class="grid" aria-describedby="kbd-hint"></ol>
+      <p id="kbd-hint" class="unseen">
+        Tab to a page, press Space or Enter to grab it, move it with the arrow
+        keys, then Space or Enter to drop. Escape puts it back.
+      </p>
+    </main>
+    <div id="removed" class="removed" hidden>
+      <span id="removed-text"></span>
+      <button id="put-back" type="button">Put it back</button>
+      <button class="dismiss" type="button" aria-label="Close" title="Close"></button>
+    </div>
+    <div id="live" class="unseen" role="status" aria-live="polite"></div>
+    <footer class="foot">
+      <span id="status"></span>
+      <a href="licences.html" target="_blank">Licences</a>
+    </footer>
+    <script type="module" src="/src/ui/main.ts"></script>
+  </body>
+</html>

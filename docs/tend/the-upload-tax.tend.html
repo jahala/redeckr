@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>the-upload-tax · redeckr</title>
+<link rel="stylesheet" href="loop.css">
+<body>
+<script type="text/markdown" id="loop">
+# The upload tax — merging documents costs a copy of the documents
+**Pain.** Every mainstream "combine PDFs" tool is a server with a dropbox: to merge the files you must first hand them over.
+
+## Why it exists
+
+For exactly the documents that most need combining — contracts, budgets, medical records, signed anything — that is a tax people pay wincing, or a task that quietly stays undone.
+
+## Why it persists
+
+Conversion has always been the excuse: turning Word and PowerPoint into PDF took a real layout engine, and real engines lived on servers. So the whole category settled into upload-shaped tools, and users settled into either trusting them or suffering the print-to-PDF shuffle. Both halves of that excuse have now expired — page assembly was always possible client-side, and the layout engines themselves now run in the browser.
+
+The tax lands hardest at the worst moment: deadline pressure is when people are least able to vet a privacy policy and most likely to upload something they shouldn't. The pain isn't hypothetical carelessness — it's a structural mismatch between when the tools demand trust and when people have attention to give it.
+
+## Signals
+- metric: sessions that assemble two or more sources into one export with **zero** network requests carrying file bytes — target 100%, verifiable in a network trace
+- risk: browser memory ceilings make very large packs fail in ways that read as "broken" rather than "too big" — the ceiling must be announced, not discovered
+- risk: office-to-PDF fidelity below "send it" quality pushes users straight back to upload tools — privacy lost to polish
+
+## For #the-assembler
+## Solved by #redeckr #assemble-core #convert-engine
+</script>
+<script src="loop.js"></script>

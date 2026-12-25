@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- The converter half of scripts/fidelity-render.mjs: boots the engine from the
+     same /engine/ files and office thread as the app, and exposes convertToPdf.
+     It skips the app's own page-setup step for spreadsheets on purpose, because
+     what is judged is the engine (docs/findings/fidelity/README.md). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>fidelity converter</title>
+  </head>
+  <body>
+    <canvas id="qtcanvas" style="display: none"></canvas>
+    <script type="module">
+      import { ZetaHelperMain } from '/engine/zeta/zetaHelper.js'
+
+      const zHM = new ZetaHelperMain('/engine/office-thread.js', {
+        threadJsType: 'module',
+        wasmPkg: 'url:/engine/lowa/',
+      })
+
+      const pending = new Map()
+      let nextId = 1
+
+      window.engineReady = new Promise((resolveReady) => {
+        zHM.start(() => {
+          zHM.thrPort.onmessage = (e) => {
+            const { cmd, id, message } = e.data
+            if (cmd === 'engine-ready') {
+              resolveReady()
+              return
+            }
+            const job = pending.get(id)
+            if (job === undefined) throw Error('reply for unknown job ' + id)
+            pending.delete(id)
+            if (cmd === 'converted') job.resolve()
+            else job.reject(new Error(message))
+          }
+        })
+      })
+
+      const toBytes = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+      const toBase64 = (bytes) => {
+        let bin = ''
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+          bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+        }
+        return btoa(bin)
+      }
+
+      // name's extension drives LibreOffice type detection; returns base64 PDF.
+      window.convertToPdf = async (name, base64) => {
+        await window.engineReady
+        const id = nextId++
+        const ext = name.includes('.') ? name.slice(name.lastIndexOf('.')) : ''
+        const from = `/tmp/in-${id}${ext}`
+        const to = `/tmp/out-${id}.pdf`
+        zHM.FS.writeFile(from, toBytes(base64))
+        await new Promise((resolve, reject) => {
+          pending.set(id, { resolve, reject })
+          zHM.thrPort.postMessage({ cmd: 'convert', id, from, to })
+        })
+        const pdf = zHM.FS.readFile(to)
+        zHM.FS.unlink(from)
+        zHM.FS.unlink(to)
+        return toBase64(pdf)
+      }
+    </script>
+  </body>
+</html>

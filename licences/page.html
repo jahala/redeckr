@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Licences · reDeckr</title>
+    <style>
+      body { margin: 0; background: #E3E8EF; color: #14213D; font: 18px/1.5 system-ui, sans-serif; }
+      main { max-width: 680px; margin: 0 auto; padding: 9vh 20px 80px; }
+      h1 { margin: 0 0 12px; font-size: clamp(34px, 7vw, 52px); line-height: 1.05; letter-spacing: -0.035em; font-weight: 800; }
+      h2 { margin: 48px 0 8px; font-size: 22px; line-height: 1.25; }
+      p, ul { margin: 0 0 14px; }
+      ul { padding-left: 22px; }
+      a { color: inherit; text-underline-offset: 0.2em; }
+      details { border-top: 1px solid #CFD8E4; }
+      details:last-of-type { border-bottom: 1px solid #CFD8E4; }
+      summary { padding: 10px 0; cursor: pointer; }
+      :focus-visible { outline: 3px solid #14213D; outline-offset: 2px; }
+      pre { margin: 0 0 16px; padding: 16px; overflow-x: auto; border-radius: 8px; background: #fff; font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Licences</h1>
+      <p>reDeckr is free software. You may use, change and share it under the MIT licence. Its <a href="https://github.com/jahala/redeckr">source code</a> is on GitHub.</p>
+      <!-- app -->
+
+      <h2>What it is built with</h2>
+      <!-- packages -->
+      <!-- qpdf -->
+      <!-- font -->
+
+      <h2>The office converter</h2>
+      <p>Word, Excel and PowerPoint files are converted by LibreOffice 24.2.8, built to run in a browser by allotropia. It is a program of its own, fetched when you add the first office file. Taken as a whole, we pass it on under the GNU General Public License, version 3, because the part of Qt inside it is offered under that licence. LibreOffice itself is under the Mozilla Public License 2.0.</p>
+      <p>It comes with no warranty, to the extent the law allows. We serve the files as the publisher made them. When they arrive, your browser raises one number in them, the limit on the memory the converter may use.</p>
+      <p>The source code is here:</p>
+      <ul>
+        <li><a href="https://git.libreoffice.org/core/+/refs/heads/distro/allotropia/zeta-24-2">LibreOffice, branch zeta-24-2</a></li>
+        <li><a href="https://github.com/allotropia/qt5/tree/5.15.2%2Bwasm">Qt 5.15.2</a> and <a href="https://github.com/allotropia/qtbase/tree/5.15.2%2Bwasm">its base module</a></li>
+        <li><a href="https://github.com/allotropia/emscripten/commits/fixed-3.1.65">Emscripten</a>, which compiled them</li>
+        <li><a href="https://github.com/jahala/redeckr/blob/master/src/engine/memory.ts">The change to the memory limit</a></li>
+      </ul>
+      <p>The converter also holds fonts. Alef, Amiri, Caladea, Carlito, David Libre, Frank Ruhl Hofshi, Gentium, Liberation, Linux Biolinum, Linux Libertine, Miriam Libre, Noto, Reem Kufi, Rubik and Scheherazade are free fonts, most of them under the SIL Open Font License. DejaVu has <a href="https://dejavu-fonts.github.io/License.html">a licence of its own</a>. The Culmus fonts David, Frank Ruehl, Miriam Mono and Nachlieli CLM are under the <a href="https://culmus.sourceforge.io">GNU General Public License</a>.</p>
+      <!-- engine -->
+    </main>
+  </body>
+</html>

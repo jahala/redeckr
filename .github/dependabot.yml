@@ -1,0 +1,26 @@
+# https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+#
+# The conversion engine is not an npm package, so Dependabot does not see it.
+# scripts/engine-pin.json holds its version; docs/engineering.md says how to
+# move it.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Version 5 and later decode scanned pages with files the app would have
+      # to serve itself (docs/decisions.md, 6).
+      - dependency-name: pdfjs-dist
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>import-pptx · redeckr</title>
+<link rel="stylesheet" href="loop.css">
+<body>
+<script type="text/markdown" id="loop">
+# Slides become pages, one to one
+**Goal.** Drop a .pptx and get one page per slide, dimensions preserved.
+
+## Why it exists
+
+The first plan wrote this off as impossible in a browser. [convert-engine](convert-engine.tend.html) showed that it is possible.
+
+Decks are the layout-heaviest format in any pack: full-bleed images, custom fonts, precise positioning. Fidelity here is the hardest test the engine will face — which is exactly why it's a named human check and not an assumption.
+
+## Tests
+- [x] (code) the corpus deck.pptx converts one slide per page · tests/import-pptx.spec.ts @d37254b6eba2a8 · by cli
+- [x] (code) slide dimensions are preserved — a 16:9 deck stays 16:9 · tests/import-pptx.spec.ts @77920316eba2a8 · by cli
+- [ ] (human) fidelity: fonts render and images sit where the author put them
+
+## Needs #convert-engine
+## For #the-assembler
+## Tried
+- 2026-07-02 reopened: this was the "impossible" loop — the claim fell when the engine landscape was actually checked
+</script>
+<script src="loop.js"></script>

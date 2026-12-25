@@ -1,0 +1,87 @@
+# Decisions
+
+Each entry says what was chosen and why. The newest is last. Entries 1 to 5 come from the first version and were made by the agents that built it.
+
+## 1. Everything happens in the browser (2026-07-02)
+
+The files people most need to combine are contracts, budgets and signed papers. A server would mean handing them over first, so there is none.
+
+## 2. pdf-lib writes the PDF, pdf.js draws the thumbnails (2026-07-02)
+
+pdf-lib copies pages between documents without drawing them again. pdf.js draws pages well and cannot write them. Both run in the browser.
+
+## 3. Pages move whole (2026-07-02)
+
+The app does not change what is on a page: no annotation, no redaction, no text editing.
+
+## 4. LibreOffice converts office files (2026-08-17)
+
+Two engines were tried in the browser. OnlyOffice's x2t reads every format but cannot produce a PDF without the whole editor ([the trial](findings/x2t-wasm.md)). LibreOffice, driven through zetajs, converts all three families. The price is its size.
+
+## 5. The app chooses the paper for a wide sheet (2026-08-17)
+
+A spreadsheet that nobody has printed asks for upright paper, and the engine then cuts wide tables into several pages. The app measures what will be printed and turns or scales the page first. A print area the author set is respected ([the measurements](findings/wide-sheets.md)).
+
+## 6. pdf.js stays on version 4 (2026-12-25)
+
+Later versions decode the image formats of scanned pages (JPEG 2000 and JBIG2) with separate files that the app would have to serve and cache. Without them a scanned page has no thumbnail. The move needs that work and a scanned test document.
+
+## 7. The engine is pinned by hash (2026-12-25)
+
+The publisher has one address for the engine, called "latest", and no address for a version. `scripts/engine-pin.json` holds the SHA-256 of each file, and the installer refuses anything else. If the publisher replaces the files, installing stops with a message until the pin is moved or the files are kept somewhere of our own.
+
+## 8. The build versions the caches (2026-12-25)
+
+The first version cached the engine for good under a fixed name, so a returning visitor would never have received a new one, and old app files stayed for ever. The names now come from what was built.
+
+## 9. The licence is MIT (2026-12-25)
+
+The owner chose it. It covers the code in this repository. The converter keeps its own licences, and whoever serves the app has to pass those on. The build does that by writing `licences.html`, which the page links to.
+
+## 10. Export copies pages with its own code (2026-12-25)
+
+pdf-lib copies whatever a page points at: the pages its links lead to, and every field of a form. A removed page stayed in the file that way, unseen and readable. `src/core/copy-pages.ts` empties the unwanted pages first. Links between kept pages work. Bookmarks, form fields that can still be filled in, and signatures do not survive a merge.
+
+## 11. An image page is never larger than A4 (2026-12-25)
+
+One pixel to one point is right for a small picture and makes a phone photo wider than a door. The pixels are kept, so nothing is lost when the page is enlarged.
+
+## 12. qpdf opens protected PDFs (2026-12-25)
+
+Many PDFs from banks and public offices open for anyone and ask programs not to change them. pdf-lib cannot read them. Its maintained fork, `@cantoo/pdf-lib` 2.11.1, failed on every sample under strict parsing and would have broken the 500 KB limit for a first visit. qpdf reads them all, and is fetched only when one arrives. The exported file does not carry the request on. A PDF that asks for a password is still refused.
+
+## 13. LibreOffice runs in a frame that can be thrown away (2026-12-25)
+
+It cannot be started twice in one window, and it does not recover from running out of memory. The page used to wait for it for ever, with Export switched off. Checking a file's size beforehand was considered and left out: a deck of 5 MB can need more memory than one of 129 MB, so any limit would refuse files that work.
+
+## 14. The converter may use 2 GB (2026-12-25)
+
+About 25 phone photos in one deck filled the 1 GB it is built for. The limit is one number in `soffice.wasm`, and nothing else depends on it. It is changed in the browser, so the file we serve still has the hash its publisher gave it. More than 2 GB would need another build.
+
+## 15. Undo, buttons to move a page, clearer labels and a new first screen (2026-12-25)
+
+The owner tried the four in the working app beside the old version, and answered "ok" to each. One removed page can be put back, the last one, until another is removed. The buttons that move a page are always in sight, because some people do not find what only shows under the pointer. The first screen opens with the promise that files stay on the device.
+
+## 16. The service worker adds the headers that GitHub Pages cannot send (2026-12-25)
+
+The converter needs two headers, and Pages has no setting for them. The worker puts them on every answer. It can only do so for a page opened after it, so the first visit is loaded twice. That never happens once somebody has begun to choose or drag a file, because a reload empties the board. All sites of one account on Pages share one address, so the worker deletes only caches that carry its own name.
+
+## 17. The app is called Decker (2026-12-25)
+
+It was pdf-unifier until the owner rejected that name and chose Decker, which they had used for it earlier. Nobody used the app yet, so the old name has no redirect and no cache is carried over. The exported file is `merged.pdf`: people send it on, so it does not carry our name. Another product, at deckerai.app, also calls itself Decker.
+
+## 18. A new look, and what it costs (2026-12-25)
+
+The owner chose it from a mockup of every screen. It is written down in [.brand/DESIGN.md](../.brand/DESIGN.md). Three things follow from it.
+
+- **The limit for a first visit is 440 KB, and was 500.** The font is 28 KB. It got its room, and more, when the build stopped sending 90 KB of measurements for 13 fonts that pdf-lib can write with and the app never does (`onlyHelvetica` in `vite.config.ts`). The limit is a round number of our own, just above what the app weighs. The page itself still has to paint in under 40 KB, so the code that reads and writes PDFs now comes with the first file, and the font after the first paint.
+- **After an export the page says "Saved as one PDF with 12 pages" and not where it is.** A browser does not tell a page where a download went, or whether somebody cancelled it.
+- **A picture is at most twice as high as it is wide.** A long till receipt would otherwise stretch its whole row.
+
+## 19. The public site counts visits, without cookies (2026-12-25)
+
+The owner wants to know how many people use it. "Nothing leaves the tab" was therefore no longer true, and the promise is now the narrower one that matters: no file does. The site starts on GitHub Pages, and sends one message for a visit to the owner's own counter, cfx-analytics. The counter is a setting of the build and not a line in the code, so the tests, a local run and somebody else's copy hold no counting code at all. Which files people add is not counted, not even their number.
+
+## 20. The app is called reDeckr (2026-12-25)
+
+This replaces decision 17. The owner registered redeckr.com and took the name from it, because another product already uses Decker. In text it has a capital D, so that people read "re-deck". Addresses, code and file names are `redeckr`. Nobody used the app yet, so the old name has no redirect here either.

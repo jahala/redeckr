@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>assemble-core · redeckr</title>
+<link rel="stylesheet" href="loop.css">
+<body>
+<script type="text/markdown" id="loop">
+# One file out, nothing leaves the tab
+**Goal.** Load PDFs and images, merge them into one document, reorder, rotate and delete pages, then export a single clean PDF, entirely inside the browser tab.
+
+## Why it exists
+
+This is the spine of reDeckr: every other loop feeds pages into it, and it has to feel instant and lossless, because it handles exactly the documents people are least willing to upload.
+
+## The Sunday-night board pack
+
+Runa has five files and a Monday deadline: a budget spreadsheet from finance, a deck from marketing, two signed PDFs, and a memo in Word. Every tool that promises to "merge documents into one PDF" wants them uploaded first — and the salaries in that budget file mean she can't. The moment of greatest need is exactly the moment she is least allowed to be careless — that pain has its own page, [the upload tax](the-upload-tax.tend.html).
+
+assemble-core is the answer at the center of this app: a surface where pages from any source pile up, get shuffled into order, and leave as one file — while the network tab stays silent the whole time.
+
+## How it works
+
+<svg viewBox="0 0 660 300" role="img" aria-label="Pages from three source documents flow into one export-ordered PDF" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .doc { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1; }
+    .t   { font-family: var(--mono); font-size: 10px; fill: var(--text-muted); }
+    .pg  { font-family: var(--mono); font-size: 10px; fill: var(--text-2); }
+    .row { fill: var(--bg-2); stroke: var(--border); stroke-width: 1; }
+    .flow { fill: none; stroke-width: 1.4; opacity: .5; }
+  </style>
+  <!-- source: memo.docx -->
+  <rect class="doc" x="10" y="14" width="132" height="72" rx="6"/>
+  <text class="t" x="22" y="32">memo.docx</text>
+  <rect class="row" x="22" y="40" width="108" height="16" rx="3"/><text class="pg" x="30" y="52">page 1</text>
+  <rect class="row" x="22" y="60" width="108" height="16" rx="3"/><text class="pg" x="30" y="72">page 2</text>
+  <!-- source: budget.xlsx -->
+  <rect class="doc" x="10" y="112" width="132" height="72" rx="6"/>
+  <text class="t" x="22" y="130">budget.xlsx</text>
+  <rect class="row" x="22" y="138" width="108" height="16" rx="3"/><text class="pg" x="30" y="150">sheet 1</text>
+  <rect class="row" x="22" y="158" width="108" height="16" rx="3"/><text class="pg" x="30" y="170">sheet 2</text>
+  <!-- source: deck.pdf -->
+  <rect class="doc" x="10" y="210" width="132" height="72" rx="6"/>
+  <text class="t" x="22" y="228">deck.pdf</text>
+  <rect class="row" x="22" y="236" width="108" height="16" rx="3"/><text class="pg" x="30" y="248">slide 1</text>
+  <rect class="row" x="22" y="256" width="108" height="16" rx="3"/><text class="pg" x="30" y="268">slide 2</text>
+  <!-- target: board-pack.pdf -->
+  <rect class="doc" x="472" y="14" width="176" height="268" rx="6" style="stroke: var(--accent)"/>
+  <text class="t" x="484" y="34" style="fill: var(--accent)">board-pack.pdf</text>
+  <rect class="row" x="484" y="44"  width="152" height="22" rx="3"/><text class="pg" x="494" y="58">1 · memo — page 1</text>
+  <rect class="row" x="484" y="72"  width="152" height="22" rx="3"/><text class="pg" x="494" y="86">2 · deck — slide 1</text>
+  <rect class="row" x="484" y="100" width="152" height="22" rx="3"/><text class="pg" x="494" y="114">3 · deck — slide 2</text>
+  <rect class="row" x="484" y="128" width="152" height="22" rx="3"/><text class="pg" x="494" y="142">4 · budget — sheet 1</text>
+  <rect class="row" x="484" y="156" width="152" height="22" rx="3"/><text class="pg" x="494" y="170">5 · budget — sheet 2</text>
+  <rect class="row" x="484" y="184" width="152" height="22" rx="3"/><text class="pg" x="494" y="198">6 · memo — page 2</text>
+  <!-- flows: memo p1 → row 1, memo p2 → row 6 -->
+  <path class="flow" style="stroke: var(--m-code)"  d="M 130 48  C 300 48,  330 55,  484 55"/>
+  <path class="flow" style="stroke: var(--m-code)"  d="M 130 68  C 320 68,  330 195, 484 195"/>
+  <!-- budget s1 → row 4, s2 → row 5 -->
+  <path class="flow" style="stroke: var(--ok)"      d="M 130 146 C 310 146, 330 139, 484 139"/>
+  <path class="flow" style="stroke: var(--ok)"      d="M 130 166 C 310 166, 330 167, 484 167"/>
+  <!-- deck s1 → row 2, s2 → row 3 -->
+  <path class="flow" style="stroke: var(--accent)"  d="M 130 244 C 320 244, 330 83,  484 83"/>
+  <path class="flow" style="stroke: var(--accent)"  d="M 130 264 C 330 264, 340 111, 484 111"/>
+</svg>
+^caption: pages from three sources, one export order — the visible order IS the file order.
+
+Three moving parts, all inside the tab:
+
+1. **Reading.** pdf.js parses every loaded PDF and paints one thumbnail per page. Images (JPEG, PNG) become single-page entries in the same stream.
+2. **Assembling.** pdf-lib copies pages *losslessly* — the exported file carries the original page objects, not re-rendered approximations. A scan is not compressed again.
+3. **Ordering.** There is exactly one ordering: the visible thumbnail sequence. Export walks that array and nothing else — no second source of truth to drift.
+
+## Trade-offs
+
+- **Client-only sets a memory ceiling.** Everything lives in tab memory: a merge of 200 pages is tested, and nothing larger is. The app does not warn before it reaches the ceiling.
+- **Lossless copy means no content editing.** Pages move whole; the text inside them is never touched. Editing page content is a recorded scope-out, not a gap (see Tried).
+- **A PDF with a password is refused.** The message names the file and says why. The app does not ask for the password.
+
+## Edge cases
+
+- Mixed page sizes are preserved, never normalized — an A5 insert stays A5 in the pack.
+- Rotation metadata is honored on import, and adjustable per page before export.
+- A corrupt file is rejected with a readable error that names the file; the session survives it.
+
+## Tests
+- [x] (code) merging a 3-page and a 2-page PDF yields exactly 5 pages in the chosen order · tests/assemble.spec.ts @266fed05bfc65d · by cli
+- [x] (code) reorder [1,2,3] → [3,1,2] exports pages in exactly that sequence · tests/reorder.spec.ts @ee5f6506d3f513 · by cli
+- [x] (code) a JPEG and a PNG each become one correctly-sized PDF page · tests/images.spec.ts @4f50072fdb88c8 · by cli
+- [x] (code) exporting a 200-page merge completes under 3 seconds on a mid-range laptop · tests/perf.spec.ts @d476591cb7ce61 · by cli
+- [x] (code) a corrupted input is rejected with a readable error and the session survives · tests/errors.spec.ts @38a1f88e06873a · by cli
+- [ ] (agent) thumbnails visually match the exported pages on the 12-file sample set, at least 11 of 12
+- [ ] (human) drag-reorder feels instant and certain — no ghost jumps, no doubt about where a page will land
+
+## For #the-assembler
+## Tried
+- 2026-07-02 chose **pdf-lib** for assembly + **pdf.js** for thumbnails — both fully client-side; a server path was never on the table (privacy is the product)
+- 2026-07-02 scope-out: **no editing of page content** in this loop — annotation and redaction are a separate bet, not scope creep here
+</script>
+<script src="loop.js"></script>

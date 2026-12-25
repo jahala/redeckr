@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>import-xlsx · redeckr</title>
+<link rel="stylesheet" href="loop.css">
+<body>
+<script type="text/markdown" id="loop">
+# A spreadsheet becomes readable pages
+**Goal.** Drop an .xlsx and get pages a board member can actually read — print areas respected, wide sheets turned landscape instead of clipped.
+
+## Why it exists
+
+Spreadsheets are the most privacy-sensitive piece of a typical pack (budgets, salaries), which makes the local-only guarantee matter most here.
+
+The conversion lives in [convert-engine](convert-engine.tend.html); this loop owns the spreadsheet-specific judgment calls — what a sheet *should look like* as paper.
+
+## Tests
+- [x] (code) the corpus budget.xlsx converts with its declared print area respected · tests/import-xlsx.spec.ts @632f73d0cb1f36 · by cli
+- [x] (code) a sheet wider than A4 portrait lands landscape, not clipped · tests/import-xlsx.spec.ts @c7548dc0cb1f36 · by cli
+- [ ] (human) fidelity: numbers, gridlines and header rows read cleanly at print size
+
+## Needs #convert-engine
+## For #the-assembler
+## Tried
+- 2026-07-02 thin by design: sheet-to-paper judgment only; the engine lives in #convert-engine
+</script>
+<script src="loop.js"></script>

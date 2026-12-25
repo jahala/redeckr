@@ -1,0 +1,14 @@
+handover.md
+private/
+.DS_Store
+.env
+.dev.vars
+node_modules/
+
+dist/
+
+# Engine artifacts: downloaded (lowa) or copied from node_modules (zeta).
+# scripts/fetch-engine.mjs puts both in place.
+public/engine/lowa/
+public/engine/zeta/
+public/engine/engine*.json

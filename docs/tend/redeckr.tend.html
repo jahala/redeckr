@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>redeckr</title>
+<link rel="stylesheet" href="loop.css">
+<body>
+<script type="text/markdown" id="loop">
+# Many documents in, one PDF out, nothing leaves your browser
+**Goal.** A person with a deadline turns a folder of Word, Excel, PowerPoint, PDF and image files into one polished PDF, entirely on their own machine.
+
+## Why it exists
+
+No upload, no account, no server: open a page, drop the files, arrange the pages, export. The privacy is the product.
+
+The web is full of tools that merge documents. Every one of them is an upload: to combine the files you must first hand them to someone else's server — and the files people most need to combine are contracts, budgets, signatures, records. That standing pain is written up as [the upload tax](the-upload-tax.tend.html), and the person who feels it weekly is [Runa, the assembler](the-assembler.tend.html).
+
+reDeckr closes it with a browser tab that does everything locally: assembly and page-handling first, office-to-PDF conversion through a lazily-loaded client-side engine second.
+
+## The shape of the build
+
+The forest below is ordered by usefulness, not by architecture:
+
+1. **[assemble-core](assemble-core.tend.html)** ships value alone — merge PDFs and images, reorder, export. Someone can love the app before conversion exists.
+2. **[convert-engine](convert-engine.tend.html)** brings office files in — the heavy engine, fetched only when first needed.
+3. The three **import loops** own what is particular to each format.
+4. **[organizer-ui](organizer-ui.tend.html)** is the one surface all of it lives on.
+
+## Tests
+- [ ] (human) a first-time user assembles a three-source pack (pdf + docx + xlsx) into one PDF in under five minutes, unaided
+- [x] (code) fully offline after first load — assembling and exporting with the network disabled succeeds · tests/offline.spec.ts @3f77d887ce476c · by cli
+- [x] (code) zero upload: a network trace across a full session shows no request carrying file bytes · tests/privacy.spec.ts @ffc088d0fa1d41 · by cli
+- [x] (code) the public site counts a visit with one message that says nothing about files, and none for a browser that asks not to be tracked · tests/count.spec.ts @4f40e14ed57f10 · by cli
+- [ ] (agent) every screen passes the accessibility sweep — contrast, focus order, keyboard reach — on the audit checklist
+
+## Children #assemble-core #convert-engine #import-docx #import-xlsx #import-pptx #organizer-ui
+## For #the-assembler #the-upload-tax
+## Tried
+- 2026-08-17 fleet attempt REFUSED at the audit door, work likely good: the integration build (offline + privacy suites, 42 tests green, genuine verifier stamps from the mandated self-run) sits on `quarantine/pdf-unifier` (71404d7) — the conductor's tamper rule couldn't yet distinguish the verifier's own stamps from a forger's pen (contract v1.1.5 fixed this: self-integral audits). Next attempt: start from that quarantined tree — the work passed its smoke before the refusal; re-prove, don't rebuild
+- 2026-07-02 scope: **local-browser only, forever** — adding a server would rebuild the exact trust problem this exists to remove
+- 2026-07-02 honest zero: nothing is built yet; every box on every page is open — this map is the plan, and it can't pretend otherwise
+</script>
+<script src="loop.js"></script>

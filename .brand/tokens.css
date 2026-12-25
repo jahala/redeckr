@@ -1,0 +1,62 @@
+/* reDeckr design tokens, generated from .brand/*.md (canonical).
+   Regenerate via: petals tokens
+   Import this file and reference the variables; never hard-code brand values. */
+
+:root {
+  /* color */
+  --redeckr-primary: #2140D6;
+  --redeckr-primary-deep: #1730A8;
+  --redeckr-text: #14213D;
+  --redeckr-bg: #E3E8EF;
+  --redeckr-paper: #FFFFFF;
+  --redeckr-bar: #CFD8E4;
+  --redeckr-quiet: #6D7990;
+  --redeckr-error: #9C1F18;
+
+  /* type */
+  --redeckr-font-heading: 'Schibsted Grotesk', 'Schibsted stand-in', system-ui, sans-serif;
+  --redeckr-font-body: 'Schibsted Grotesk', 'Schibsted stand-in', system-ui, sans-serif;
+  --redeckr-text-h1: clamp(2.5rem, 6.3vw, 5.75rem);
+  --redeckr-text-h2: 1.3125rem;
+  --redeckr-text-lead: 1.3125rem;
+  --redeckr-text-body: 1.125rem;
+  --redeckr-text-small: 1rem;
+  --redeckr-leading-h1: 0.96;
+  --redeckr-leading-h2: 1.3;
+  --redeckr-leading-lead: 1.45;
+  --redeckr-leading-body: 1.5;
+  --redeckr-leading-small: 1.3;
+
+  /* space */
+  --redeckr-space-2xs: 4px;
+  --redeckr-space-xs: 8px;
+  --redeckr-space-sm: 12px;
+  --redeckr-space-md: 16px;
+  --redeckr-space-lg: 20px;
+  --redeckr-space-xl: 24px;
+  --redeckr-space-2xl: 28px;
+  --redeckr-space-3xl: 36px;
+  --redeckr-space-4xl: 40px;
+
+  /* layout */
+  --redeckr-container-max: 1320px;
+  --redeckr-gutter: 40px;
+  --redeckr-breakpoint-phone-small: 380px;
+  --redeckr-breakpoint-phone: 560px;
+  --redeckr-breakpoint-tablet: 860px;
+
+  /* radius */
+  --redeckr-radius-paper: 2px;
+  --redeckr-radius-button: 8px;
+
+  /* stroke */
+  --redeckr-stroke-emphasis: 2px;
+  --redeckr-stroke-rule: 4px;
+
+  /* shadow */
+  --redeckr-shadow-rest: 0 1px 2px #14213d33, 0 3px 10px #14213d1f;
+  --redeckr-shadow-lift: 0 2px 4px #14213d40, 0 10px 24px #14213d38;
+
+  /* motion */
+  --redeckr-dur-micro: 0.12s;
+}

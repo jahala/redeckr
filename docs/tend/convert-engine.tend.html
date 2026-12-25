@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>convert-engine · redeckr</title>
+<link rel="stylesheet" href="loop.css">
+<body>
+<script type="text/markdown" id="loop">
+# Office files become PDFs inside the tab
+**Goal.** Convert docx, xlsx and pptx to PDF entirely client-side, with the engine fetched only when the first office file is dropped.
+
+## Why it exists
+
+The core app stays small. The engine arrives on demand and is cached, so the second visit works offline.
+
+## The claim that fell
+
+This loop began life as "impossible": the first plan recorded *no good in-browser converter exists* and shipped pptx as permanently deferred. A landscape re-check overturned that within a day — which is the system working as designed. A deferred check is a claim like any other, and claims get re-verified.
+
+Two real engines exist:
+
+- **LibreOffice-WASM (zetajs).** The full LibreOffice engine compiled to WebAssembly. The zetajs wrapper is MIT, the builds are upstream open source and self-hostable, and a working in-browser convert-to-PDF demo already exists. Full fidelity across all three formats — it *is* LibreOffice. The cost: 262 MB on disk, downloaded once. Chromium, Firefox and WebKit are tested.
+- **OnlyOffice x2t-WASM.** CryptPad has shipped it in production for years, precisely so documents never leave the user's browser. AGPL-3.0 and considerably smaller. It does not output PDF directly, so it was rejected ([the finding](../findings/x2t-wasm.md)).
+
+## The lazy-load contract
+
+The engine must never tax someone who only merges PDFs. Three promises, each a test below: the first paint of the app stays small; the engine is fetched only when an office file actually arrives; and once fetched, it is cached — conversion works with the network off.
+
+## Tests
+- [x] (code) the app converts all ten corpus files, Word, Excel and PowerPoint, to PDF in the browser · tests/convert.spec.ts @02d6bb9d70fcc6 · by cli
+- [x] (code) first paint of the app ships under 500 KB — no engine bytes until an office file arrives · tests/first-paint.spec.ts @09bfa07e9f2eb9 · by cli
+- [x] (code) second visit converts with the network disabled — the engine is cached · tests/cache.spec.ts @8545f869122ec4 · by cli
+- [ ] (agent) fidelity: converted output preserves layout on at least 8 of the 10-file corpus, judged against the rubric
+- [ ] (human) license posture (MPL-2.0 engine, AGPL-3.0 alternative) reviewed and approved for how this ships
+- [x] (code) a fresh clone's first office-file drop either self-provisions the engine or fails with a message naming `node scripts/fetch-engine.mjs` — never a raw module path (the first thing a new person meets) · tests/provisioning.spec.ts @1b8f37d105e89c · by cli
+- [x] (code) an office file that needs more memory than the converter has is refused in words, and the next file still converts; a deck of photos that needs more than 1 GB converts · tests/oom.spec.ts @a2fc91cbb5c538 · by cli
+- [ ] (code) the corpus carries a real-world tier — multi-MB, photo-heavy — so the ceiling is exercised by the verifier forever (the toy-fixture lesson) · tests/corpus-real.spec.ts
+- [x] (code) a connection that breaks while the engine is being downloaded gives a message, and the next file can try again · tests/interrupted-download.spec.ts @e218820645decf · by cli
+
+## For #the-assembler
+
+## Tried
+- 2026-12-25 found: when the download of `soffice.wasm` breaks, the page says "loading" for ever. The engine reports it only as an unhandled "Failed to fetch". Not fixed yet
+- 2026-12-25 the x2t check was closed by a rejection: x2t-wasm does not output PDF. The finding is in `docs/findings/x2t-wasm.md`. Its probe left the repository, so the check left this page with it
+- 2026-12-25 the zetajs trial grew into the app, so its check now runs the app itself on the same files
+- 2026-08-18 findings 14 and 15 become RED checks (the owner's real files: provisioning failed with a raw path; a normal 37MB pptx OOM'd the 1GB wasm arena — the-upload-tax's July risk line under-called it). Engine-strategy order: growth build / re-open x2t with the OOM evidence / streaming conversion, then the honest error — the error alone is a bandage
+- 2026-08-17 fleet attempt died twice mid-engine-work (worker process death, not timeout, no test output) — its REAL progress is preserved at `quarantine/convert-engine` (deace497): nine fabricated corpus fixtures (docx/pptx/xlsx), the zetajs scaffold (spike/zetajs/convert.check.mjs + page.html), scripts/fetch-engine.mjs and scripts/static-server.mjs. Next attempt: start from that tree (cherry-pick or recreate), make the engine fetch cached/resumable — the deaths cluster around the large wasm download — and remember the x2t check is decision-shaped: an honest rejection with the finding recorded here is a legitimate close
+- 2026-07-02 **overturned "pptx is impossible in-browser"** — found LibreOffice-WASM (zetajs: MIT wrapper, live convert-to-PDF demo, self-hostable) and OnlyOffice x2t-WASM (CryptPad production, AGPL-3.0)
+- 2026-07-02 demoted the light tier (mammoth / SheetJS print pipelines) to fallback — considered only if both engines fail the spike
+- 2026-12-25 fixed: a broken download is refused in words, whichever file it hits, and the next file tries again. The app fetches the engine's large files itself, and LibreOffice runs in a frame that is thrown away when it stops (docs/decisions.md 13)
+- 2026-12-25 the check on large documents no longer asks for a size limit beforehand: a 5 MB deck can need more memory than one of 129 MB, so any limit refuses files that work. The engine now gets 2 GB (docs/decisions.md 13 and 14)
+</script>
+<script src="loop.js"></script>

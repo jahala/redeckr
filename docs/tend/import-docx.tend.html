@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>import-docx · redeckr</title>
+<link rel="stylesheet" href="loop.css">
+<body>
+<script type="text/markdown" id="loop">
+# A Word file becomes pages in the stream
+**Goal.** Drop a .docx and watch its pages appear in the thumbnail stream like any PDF's.
+
+## Why it exists
+
+This loop owns only what is particular to Word. The conversion itself lives in [convert-engine](convert-engine.tend.html).
+
+Word documents are the most common piece of any pack — the memo, the cover letter, the summary. They are also where fidelity anxiety starts: fonts, tables, headers. The fidelity bar here is honest and human-judged: *faithful enough to send*.
+
+## Tests
+- [x] (code) the corpus memo.docx converts and lands as pages in the stream · tests/import-docx.spec.ts @56d1fef724750a · by cli
+- [x] (code) page-count sanity: corpus files land within ±1 page of their desktop-printed count · tests/import-docx.spec.ts @a0c2d03724750a · by cli
+- [ ] (human) fidelity: the converted memo is faithful enough to send — fonts, tables, margins hold
+
+## Needs #convert-engine
+## For #the-assembler
+## Tried
+- 2026-07-02 thin by design: format quirks only; anything engine-shaped belongs in #convert-engine
+</script>
+<script src="loop.js"></script>
