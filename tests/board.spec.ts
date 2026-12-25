@@ -109,11 +109,12 @@ it('the bar can be closed, and leads nowhere by itself', async () => {
   expect(await order(page)).toBe('1234')
 })
 
-it('the first screen says what stays private, in words large enough to read', async () => {
+it('the first screen says what the app does, in words large enough to read, and what stays private', async () => {
   const page = await open()
-  const promise = page.locator('#first h2')
-  expect((await promise.innerText()).replace(/\s+/g, ' ')).toBe('Your files stay on this device.')
-  expect(await promise.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(40)
+  const headline = page.locator('#first h2')
+  expect((await headline.innerText()).replace(/\s+/g, ' ')).toBe('Make one PDF out of many files.')
+  expect(await page.locator('#strip').innerText()).toContain('Your files stay on this device.')
+  expect(await headline.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(40)
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#start')])
   await chooser.setFiles([droppedFile(NAME, await makePdf([[300, 400]]))])
   await page.waitForFunction(() => document.body.dataset.phase === 'ready')

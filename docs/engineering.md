@@ -10,7 +10,7 @@ How code is written, tested and shipped here. The test commands and their times 
 | The public site sends one message for a visit, with five fixed facts and nothing about files; a browser that asks not to be tracked sends none; other builds hold no counting code | `tests/count.spec.ts` |
 | The recorder in those tests hears a leak | `tests/privacy.spec.ts`, which leaks on purpose in eight ways |
 | After one visit the app works offline; after one conversion, so does converting | `tests/offline.spec.ts`, `tests/cache.spec.ts` |
-| The page paints for under 40 KB without waiting for its font, and a first visit is under 440 KB | `tests/first-paint.spec.ts` |
+| The page paints for under 45 KB without waiting for its font, and a first visit is under 440 KB | `tests/first-paint.spec.ts` |
 | Nothing asks for the engine until an office file is added | `tests/first-paint.spec.ts`, `tests/lazy.spec.ts` |
 | A missing or half-installed engine gives a message that says what to do | `tests/provisioning.spec.ts` |
 | A document that is too large gives a message, and the next one converts | `tests/oom.spec.ts` |

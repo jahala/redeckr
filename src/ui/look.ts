@@ -2,6 +2,7 @@
  *
  *  It only shows. Whoever opens it gives the pages as they are then, and hears
  *  which one was in view when it closed. */
+import './look.css'
 import type { PageRef, Rotation, Source } from '../core/types'
 import { CLOSE, EARLIER, LATER } from './icons'
 import { drawPdfPage, sizeOf, thumbnailFor, type Size } from './thumbs'

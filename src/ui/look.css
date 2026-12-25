@@ -1,0 +1,30 @@
+/* A page shown large (src/ui/look.ts). It comes with the first one. */
+.look {
+  --focus: var(--redeckr-paper);
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--redeckr-text);
+  color: var(--redeckr-paper);
+}
+.look[open] { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+.look-stage { display: grid; place-content: center; margin: 24px 76px 12px; overflow: hidden; }
+.look-stage > canvas, .look-stage > img { background: var(--redeckr-paper); }
+.look-bar { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 16px 16px; }
+.look-bar p { display: flex; gap: 4px 12px; min-width: 0; }
+.look-bar b, .look-page { flex: none; font-variant-numeric: tabular-nums; }
+.look-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.look button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--redeckr-radius-button); }
+.look button:hover:not(:disabled) { background: #fff2; }
+.look button:disabled { opacity: 0.35; }
+.look-close { position: absolute; top: 16px; right: 16px; }
+
+/* On a phone the name goes under the number, where it has the room. */
+@media (max-width: 560px) {
+  .look-stage { margin: 72px 12px 12px; }
+  .look-bar p { flex: 1; flex-wrap: wrap; justify-content: center; }
+  .look-bar b { flex-basis: 100%; text-align: center; }
+}

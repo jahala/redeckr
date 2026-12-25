@@ -112,6 +112,7 @@ it('goes to the next page and the one before, and comes back to the page in view
 it('shows the page it was asked for last, whichever drawing is ready last', async () => {
   const page = await board()
   await page.locator('.larger').first().click()
+  await page.waitForSelector('dialog.look')
   await page.evaluate(() => {
     const dialog = document.querySelector('dialog.look') as HTMLElement
     for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight']) {
