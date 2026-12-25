@@ -98,7 +98,7 @@ We serve the converter ourselves. Its publisher has a public address for it, wit
 
 The owner found that the first screen of decision 15 promised that files stay on the device and never said what the app is for: "we havent at all explained what redeckr does". So the headline now says it, three small pictures under it show it, and the promise stands beside the button, where somebody decides to add a file.
 
-- **The pictures are drawn with the papers of the pile.** Photos of the screen would weigh more than the whole page. The drawings and the words with them took the page from 38 to about 42 KB, so the limit of decision 18 is now 45 and was 40. It is a number of our own, and saying what the app does is worth the difference. The large view's own code and styles come with the first page that is opened.
+- **The pictures are drawn with the papers of the pile.** Photos of the screen would weigh more than the whole page. The drawings and the words with them took the page from 39 to 43 KB, so the limit of decision 18 is now 45 and was 40. It is a number of our own, and saying what the app does is worth the difference. The large view's own code and styles come with the first page that is opened.
 - **The sign that shows a page large is always in sight, in the page's corner.** With a mouse the page itself opens too. A finger on a page may be about to scroll or drag, so on a phone only the sign opens: the owner did not want it to get in the way of dragging.
 - **The large view only shows.** Turning and removing stay on the board, where the result can be seen among the other pages.
 - **The footer is the same on both screens.** It says that the app is free and open source and that visits are counted, and it has a way to report a problem.
