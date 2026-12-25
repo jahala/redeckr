@@ -116,20 +116,30 @@ export function openLook(
   const again = (): void => { void showPage() }
   earlier.addEventListener('click', () => go(-1))
   later.addEventListener('click', () => go(1))
-  close.addEventListener('click', () => dialog.close())
-  // Beside the page, and not on it. The second half of the double click that
-  // opened this can land here too, and does not count.
-  stage.addEventListener('click', (event) => { if (event.target === stage && event.detail < 2) dialog.close() })
-  dialog.addEventListener('keydown', (event) => {
-    if (event.key === 'ArrowLeft') go(-1)
-    else if (event.key === 'ArrowRight') go(1)
-  })
-  dialog.addEventListener('close', () => {
+
+  /** Close, and give the keyboard back in the same step. A browser reports a
+   *  closed dialog a moment later, when the person may be somewhere else. */
+  let over = false
+  const end = (): void => {
+    if (over) return
+    over = true
     turn += 1
     window.removeEventListener('resize', again)
+    dialog.close()
     dialog.remove()
     const page = pages[at]
     if (page !== undefined) closed(page)
+  }
+  close.addEventListener('click', end)
+  // Escape, and the back gesture of a phone.
+  dialog.addEventListener('cancel', (event) => { event.preventDefault(); end() })
+  dialog.addEventListener('close', end)
+  // Beside the page, and not on it. The second half of the double click that
+  // opened this can land here too, and does not count.
+  stage.addEventListener('click', (event) => { if (event.target === stage && event.detail < 2) end() })
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft') go(-1)
+    else if (event.key === 'ArrowRight') go(1)
   })
   window.addEventListener('resize', again)
   document.body.append(dialog)
