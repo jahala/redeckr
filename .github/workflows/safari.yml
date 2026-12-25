@@ -1,0 +1,43 @@
+name: Safari
+
+# WebKit, which Safari is made of, needs a Mac to run the converter
+# (tests/other-browsers.spec.ts). A Mac is a slow and scarce machine, so this
+# runs only for a pull request that touches what it tests.
+on:
+  pull_request:
+    paths:
+      - src/**
+      - public/engine/**
+      - scripts/engine-pin.json
+      - scripts/static-server.mjs
+      - tests/other-browsers.spec.ts
+      - tests/app-harness.ts
+      - package-lock.json
+      - vite.config.ts
+      - .github/workflows/safari.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  webkit:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install webkit
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: public/engine/lowa
+          key: engine-${{ hashFiles('scripts/engine-pin.json') }}
+      - run: npm run engine
+      - run: npx vitest run --project engine tests/other-browsers.spec.ts -t webkit

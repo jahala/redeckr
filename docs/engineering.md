@@ -25,7 +25,7 @@ How code is written, tested and shipped here. The test commands and their times 
 | Files added while others are read wait their turn, and the export waits for all of them | `tests/unsaved-work.spec.ts` |
 | A removed page can be put back, a page can be moved without dragging, and each tile shows its page number | `tests/board.spec.ts` |
 | The app works in a folder, without the two headers, and leaves the caches of other sites alone | `tests/pages.spec.ts`, `tests/pages-office.spec.ts` |
-| Firefox and WebKit merge, convert and export | `tests/other-browsers.spec.ts` |
+| Firefox and WebKit merge, convert and export | `tests/other-browsers.spec.ts`, in CI on Linux for Firefox and on a Mac for WebKit |
 | The build holds the licence of every part, and the page links to them | `tests/licences.spec.ts` |
 | Leaving with pages that were not exported asks first | `tests/unsaved-work.spec.ts` |
 | A refused file gives a reason and leaves the rest alone | `tests/errors.spec.ts` |
@@ -48,6 +48,8 @@ There are three tiers, listed in `vitest.config.ts`. A new test file is in the q
 - **quick** calls the core directly, in Node.
 - **browser** builds the app as `npm run build` does, serves it, and drives it in Chromium. The server has no engine, whether or not one is installed.
 - **engine** does the same with the real engine. It stops at once if the engine is not installed.
+
+LibreOffice needs WebGL inside a worker, and stops without it. In CI on Linux, Firefox gets it from a virtual screen (`xvfb-run`). WebKit for Linux does not have it, so `.github/workflows/safari.yml` tests WebKit on a Mac, for every pull request that touches the app or the engine.
 
 A build for a test stays in memory, and each run takes a free port, so runs do not meet and leave no files. `tests/fetch-engine.spec.ts` writes to a temporary folder and removes it. Nothing checks that.
 

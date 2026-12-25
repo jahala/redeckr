@@ -38,7 +38,7 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npx playwright install --with-deps chromium firefox
       - run: npm run test:browser
       # The pinned engine is downloaded once and then comes from this cache, until
       # the pin changes. The script checks every file's hash either way.
@@ -47,7 +47,8 @@ jobs:
           path: public/engine/lowa
           key: engine-${{ hashFiles('scripts/engine-pin.json') }}
       - run: npm run engine
-      - run: npm run test:engine
+      # On a virtual screen, which Firefox needs (tests/other-browsers.spec.ts).
+      - run: xvfb-run -a npm run test:engine
 
   # The site on GitHub Pages. A pull request is only built and tested.
   deploy:

@@ -42,7 +42,7 @@ Times are from a laptop under heavy load, 2026-12-25.
 | Before a pull request | `npm run test:browser` | the built app in Chromium, without the engine | 7 s |
 | When conversion, the engine or `src/sw.js` changed, and before a merge | `npm run test:engine` | the same with the real engine | 38 s |
 
-`npm run test:all` runs all three tiers. `npx vitest run tests/app.spec.ts` runs one file. CI runs all of it on every push to `master` and every pull request. Which file is in which tier is in `vitest.config.ts`. There is no cache of built fixtures: building the app takes under a second.
+`npm run test:all` runs all three tiers. `npx vitest run tests/app.spec.ts` runs one file. CI runs all of it on every push to `master` and every pull request. The converter in WebKit runs only for a pull request that touches the app or the engine, on a Mac. Which file is in which tier is in `vitest.config.ts`. There is no cache of built fixtures: building the app takes under a second.
 
 ## Setting up
 
