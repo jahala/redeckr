@@ -85,13 +85,13 @@ ul, ol { padding: 0; list-style: none; }
 
 .foot {
   display: flex;
-  justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 6px 28px;
   padding: 16px var(--side);
   font-size: var(--redeckr-text-small);
+  line-height: 1.5;
 }
 
-.foot { flex-wrap: wrap; gap: 6px 28px; line-height: 1.5; }
 .foot span:empty { display: none; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-left: auto; }
 #status { font-weight: 700; }
@@ -126,7 +126,8 @@ ul, ol { padding: 0; list-style: none; }
 
 /* The band is in the first window whole, and the top of what follows shows. */
 [data-screen='first'] main {
-  min-height: calc(100svh - 76px - 104px);
+  height: calc(100svh - 76px - 104px);
+  min-height: 520px;
   display: grid;
   grid-template: 1fr auto minmax(110px, 0.62fr) / minmax(0, 1fr) auto;
   overflow: hidden;
@@ -288,41 +289,17 @@ ul, ol { padding: 0; list-style: none; }
 
 /* The way to see a page large: in the corner of every page, always in sight. The
    place to press is larger than the sign, for a finger. */
-.larger { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; }
+.larger { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 5px; display: grid; place-items: start end; }
 .larger svg {
-  width: 32px;
-  height: 32px;
-  padding: 6px;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
   border-radius: var(--redeckr-radius-button);
   background: var(--redeckr-paper);
   box-shadow: 0 0 0 1px var(--redeckr-quiet);
 }
 .larger:hover svg { background: var(--redeckr-bar); }
 .drag-source .larger { opacity: 0; }
-
-/* A page shown large (src/ui/look.ts). */
-.look {
-  --focus: var(--redeckr-paper);
-  width: 100vw;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  padding: 0;
-  border: 0;
-  background: var(--redeckr-text);
-  color: var(--redeckr-paper);
-}
-.look[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-.look-stage { display: grid; place-content: center; margin: 24px 76px 12px; overflow: hidden; }
-.look-stage > canvas, .look-stage > img { background: var(--redeckr-paper); }
-.look-bar { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 16px 16px; }
-.look-bar p { display: flex; gap: 4px 12px; min-width: 0; }
-.look-bar b, .look-page { flex: none; font-variant-numeric: tabular-nums; }
-.look-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.look button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--redeckr-radius-button); }
-.look button:hover:not(:disabled) { background: #fff2; }
-.look button:disabled { opacity: 0.35; }
-.look-close { position: absolute; top: 16px; right: 16px; }
 
 .tile-tools { display: flex; align-items: center; margin: 4px -3px 0; }
 
@@ -420,10 +397,13 @@ ul, ol { padding: 0; list-style: none; }
 }
 
 @media (max-width: 860px) {
-  [data-screen='first'] main { grid-template: auto 170px auto 140px / minmax(0, 1fr); align-content: start; }
+  [data-screen='first'] main { height: auto; grid-template: auto 170px auto 140px / minmax(0, 1fr); }
   .say h2 { white-space: normal; }
   .say { padding: 26px var(--side) 0; }
-  .steps ol { grid-template-columns: minmax(0, 1fr); max-width: 480px; }
+  .steps ol { grid-template-columns: minmax(0, 1fr); }
+  .steps li { display: grid; grid-template-columns: 280px minmax(0, 1fr); column-gap: 28px; }
+  .steps svg { grid-row: 1 / 3; margin: 0; }
+  .steps h3 { align-self: end; }
   .strip, [data-screen='first'] .busy { grid-area: 3 / 1; justify-content: center; min-height: 0; padding: 16px var(--side); }
   .strip { flex-direction: column; text-align: center; }
   .strip .main { width: min(360px, 100%); }
@@ -434,7 +414,9 @@ ul, ol { padding: 0; list-style: none; }
 }
 
 @media (max-width: 560px) {
-  .look-stage { margin: 72px 12px 12px; }
+  .steps li { display: block; }
+  .steps svg { margin-bottom: 18px; }
+  .foot nav { display: grid; grid-template-columns: auto auto; }
   [data-screen='board'] .top { flex-wrap: wrap; }
   .act { width: 100%; }
   .act button { flex: 1; }
