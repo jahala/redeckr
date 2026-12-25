@@ -7,14 +7,11 @@ permissions:
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        what:
-          - tests/other-browsers.spec.ts -t firefox
-          - tests/other-browsers.spec.ts -t webkit
-          - tests/interrupted-download.spec.ts -t without
+        what: [probe, full1, full2, full3, full4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -28,5 +25,11 @@ jobs:
           path: public/engine/lowa
           key: engine-${{ hashFiles('scripts/engine-pin.json') }}
       - run: npm run engine
-      - run: free -m; df -h / /dev/shm; nproc
-      - run: npx vitest run --project engine ${{ matrix.what }} --disable-console-intercept
+      - if: matrix.what == 'probe'
+        run: |
+          node scripts/probe-webgl.mjs headless
+          LIBGL_ALWAYS_SOFTWARE=1 node scripts/probe-webgl.mjs headless
+          xvfb-run -a node scripts/probe-webgl.mjs headed
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a node scripts/probe-webgl.mjs headed
+      - if: matrix.what != 'probe'
+        run: npx vitest run --project engine --disable-console-intercept
