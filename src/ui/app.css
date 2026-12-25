@@ -2,12 +2,13 @@
    from its tokens. The numbers here are layout. */
 @import '../../.brand/tokens.css';
 
-/* Arial, stretched to the widths of Schibsted Grotesk, so that nothing moves
-   when the font arrives after the first paint (src/ui/font.ts). */
+/* Arial, or the font of the same widths on Linux, stretched to the widths of
+   Schibsted Grotesk, so that nothing moves when the font arrives after the first
+   paint (src/ui/font.ts). */
 @font-face {
   font-family: 'Schibsted stand-in';
   font-weight: 400 600;
-  src: local('Arial');
+  src: local('Arial'), local('Liberation Sans');
   size-adjust: 102.8%;
   ascent-override: 95%;
   descent-override: 25.1%;
@@ -17,7 +18,7 @@
 @font-face {
   font-family: 'Schibsted stand-in';
   font-weight: 700 900;
-  src: local('Arial Bold'), local('Arial');
+  src: local('Arial Bold'), local('Liberation Sans Bold'), local('Arial');
   size-adjust: 102.6%;
   ascent-override: 95.2%;
   descent-override: 25.1%;
@@ -369,7 +370,8 @@ ul, ol { padding: 0; list-style: none; }
 }
 
 @media (max-width: 860px) {
-  [data-screen='first'] main { grid-template: auto 170px auto 140px / 1fr; align-content: start; }
+  [data-screen='first'] main { grid-template: auto 170px auto 140px / minmax(0, 1fr); align-content: start; }
+  .say h2 { white-space: normal; }
   .say { padding: 26px var(--side) 0; }
   .strip, [data-screen='first'] .busy { grid-area: 3 / 1; justify-content: center; min-height: 0; padding: 16px var(--side); }
   .strip .main { width: min(360px, 100%); }

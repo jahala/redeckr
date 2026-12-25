@@ -406,6 +406,10 @@ it('reflows into a 320px viewport without a sideways scroll', async () => {
   await narrow.goto(app.origin, { waitUntil: 'load' })
 
   expect(await sidewaysOverflow(narrow), 'the empty screen must fit').toEqual([])
+  // Our typeface comes late or not at all, and the one in its place can be wider.
+  const wide = await narrow.addStyleTag({ content: '* { font-family: Verdana, "DejaVu Sans" !important }' })
+  expect(await sidewaysOverflow(narrow), 'also in a wider typeface').toEqual([])
+  await wide.evaluate((style) => { (style as Element).remove() })
 
   await addFiles(narrow, [
     droppedFile('pack.pdf', await makePdf([[300, 400], [420, 640]])),
