@@ -17,7 +17,7 @@ The qpdf build holds libjpeg-turbo (IJG and BSD-3-Clause) and zlib (Zlib). pdf-l
 
 ## The engine
 
-The engine is not in this repository. `scripts/fetch-engine.mjs` downloads it from allotropia's server, and the app serves it unchanged. In the visitor's browser the app raises one number in it, the limit on its memory (`src/engine/memory.ts`).
+The engine is not in this repository. `scripts/fetch-engine.mjs` downloads it from allotropia's server, and the app serves it compressed and in pieces, and otherwise unchanged. In the visitor's browser the app raises one number in it, the limit on its memory (`src/engine/memory.ts`).
 
 Whoever serves the app also passes on the engine. MPL-2.0 then asks them to say where its source code is. allotropia [lists the source](https://github.com/allotropia/zetajs#readme) of the files on its server:
 

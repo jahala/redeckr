@@ -32,7 +32,7 @@ it('fetches the engine for the first office file and reuses it for the next', as
   await addFiles(page, [await corpusFile('deck.pptx')])
   expect(await refusals(page)).toEqual([])
   expect(await tileCount(page), 'three slides').toBe(3)
-  expect(app.served().map((file) => file.path)).toContain('/engine/lowa/soffice.wasm')
+  expect(app.served().map((file) => file.path)).toContain('/engine/lowa/soffice.wasm.1')
 
   app.forget()
   await addFiles(page, [await corpusFile('budget.xlsx')])

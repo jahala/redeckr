@@ -1,7 +1,7 @@
 /** Recognizing office documents, and the seam that turns them into PDFs.
  *
  *  Nothing here knows how the conversion happens. The converter arrives as a
- *  parameter so the core stays free of the 250 MB engine: the UI edge passes
+ *  parameter so the core stays free of the engine and its 83 MB: the UI edge passes
  *  the lazy one (src/engine/lazy.ts), a test can pass its own, and code that
  *  only merges PDFs never mentions it at all. */
 
@@ -58,7 +58,7 @@ function extensionOf(name: string): string {
  * The office format these bytes are, or null. Both halves have to agree: the
  * extension names the format, and the container has to be the one that format
  * is built on. A `.docx` that is not a ZIP is not a Word document however it is
- * named, and sending it to the engine would only waste a 250 MB download.
+ * named, and sending it to the engine would only waste an 83 MB download.
  */
 export function officeFormatOf(bytes: Uint8Array, name: string): OfficeFormat | null {
   const format = OFFICE_FORMATS.get(extensionOf(name))

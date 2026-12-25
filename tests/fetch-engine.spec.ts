@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import { installEngine, type EnginePin } from '../scripts/fetch-engine.mjs'
+import { installEngine, unpacked, type EnginePin } from '../scripts/fetch-engine.mjs'
 import { listen } from '../scripts/static-server.mjs'
 
 const runtimeDir = fileURLToPath(new URL('../node_modules/zetajs/source', import.meta.url))
@@ -18,6 +18,8 @@ const FILES = new Map([
   ['/soffice.js', Buffer.from('var Module=1')],
   ['/soffice.wasm', Buffer.from('\0asm and the rest of it')],
 ])
+/** The script fits in one file of this size, and the program does not. */
+const LARGEST = 20
 
 let served: string[]
 let server: Server
@@ -46,16 +48,27 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true })
 })
 
-const install = (wanted: EnginePin): Promise<void> => installEngine(wanted, dir, runtimeDir, () => {})
+const install = (wanted: EnginePin): Promise<void> => installEngine(wanted, dir, runtimeDir, () => {}, LARGEST)
+const program = (): Promise<Buffer> => unpacked(join(dir, 'lowa'), 'soffice.wasm')
 
 it('puts every file in place, and fetches none of them twice', async () => {
   await install(pin)
-  expect(await readFile(join(dir, 'lowa/soffice.wasm'))).toEqual(FILES.get('/soffice.wasm'))
+  expect(await readFile(join(dir, 'lowa/soffice.js'))).toEqual(FILES.get('/soffice.js'))
+  expect(await program()).toEqual(FILES.get('/soffice.wasm'))
   expect((await readdir(join(dir, 'zeta'))).sort()).toEqual(['zeta.js', 'zetaHelper.js'])
-  expect(JSON.parse(await readFile(join(dir, 'engine.json'), 'utf8'))).toEqual({ version: 'test-build' })
 
   await install(pin)
   expect(served).toEqual(['/soffice.js', '/soffice.wasm'])
+})
+
+it('cuts a large file into pieces that any host will take, and says how large they are', async () => {
+  await install(pin)
+  const pieces = (await readdir(join(dir, 'lowa'))).filter((name) => name !== 'soffice.js').sort()
+  expect(pieces).toEqual(['soffice.wasm.1', 'soffice.wasm.2', 'soffice.wasm.3'])
+  const sizes = await Promise.all(pieces.map(async (name) => (await readFile(join(dir, 'lowa', name))).length))
+  expect(Math.max(...sizes)).toBe(LARGEST)
+  expect(JSON.parse(await readFile(join(dir, 'engine.json'), 'utf8')))
+    .toEqual({ version: 'test-build', pieces: { 'soffice.wasm': sizes } })
 })
 
 it('replaces a file that was damaged on disk', async () => {
@@ -63,6 +76,10 @@ it('replaces a file that was damaged on disk', async () => {
   await writeFile(join(dir, 'lowa/soffice.js'), 'var Mod')
   await install(pin)
   expect(await readFile(join(dir, 'lowa/soffice.js'))).toEqual(FILES.get('/soffice.js'))
+
+  await writeFile(join(dir, 'lowa/soffice.wasm.2'), 'something else')
+  await install(pin)
+  expect(await program()).toEqual(FILES.get('/soffice.wasm'))
 })
 
 it('refuses a build other than the pinned one, and does not call the engine installed', async () => {

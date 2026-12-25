@@ -22,7 +22,7 @@ npm run engine   # for office files only
 npm run dev
 ```
 
-Open the address it prints. `npm run engine` downloads LibreOffice, built to run in a browser, once. It takes 262 MB on disk. PDFs and images work without it, and an office file then tells you to run it.
+Open the address it prints. `npm run engine` downloads LibreOffice, built to run in a browser, once. PDFs and images work without it, and an office file then tells you to run it.
 
 ## No file leaves the tab
 
@@ -44,7 +44,7 @@ The recorder is [tests/wiretap.ts](tests/wiretap.ts). It does not watch DNS look
 |---|---|---|
 | The page, ready to use, before its font | under 40 KB | `tests/first-paint.spec.ts` |
 | The whole first visit, with all it needs to work offline | under 440 KB | `tests/first-paint.spec.ts` |
-| The converter, when the first office file is added | 262 MB | `scripts/engine-pin.json` |
+| The converter, when the first office file is added | 83 MB, and 262 MB once unpacked | `scripts/engine-pin.json` |
 
 The converter is downloaded once. The browser keeps it, and later files are converted with the network off (`tests/cache.spec.ts`).
 
@@ -60,7 +60,7 @@ The converter is downloaded once. The browser keeps it, and later files are conv
 
 ## Put it on a server
 
-`npm run build` writes a static site to `dist/`. Run `npm run engine` before it. It works at the root of a site and in a folder. The host has to accept files of 162 MB; [docs/engineering.md](docs/engineering.md#hosting) has the details.
+`npm run build` writes a static site to `dist/`. Run `npm run engine` before it. It works at the root of a site and in a folder. No file is larger than 20 MB; [docs/engineering.md](docs/engineering.md#hosting) has the details.
 
 ## How it is made
 

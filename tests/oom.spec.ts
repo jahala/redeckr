@@ -32,8 +32,10 @@ it('says so in words, and converts the next file', async () => {
 
 it('converts a deck of photos that needs more than 1 GB', async () => {
   const page = await openApp(await app.browser.newContext(), app.origin)
-  // 400 megapixels, as 33 photos from a phone have.
-  const pictures = Array.from({ length: 4 }, (_, index) => blankPng(10_000 + index, 10_000))
+  // 360 megapixels, as 30 photos from a phone have. Measured on Linux and in
+  // Chromium: that never fits in 1 GB and always in 1.5 GB. At 400 it depends on
+  // how the threads meet whether 2 GB is enough.
+  const pictures = Array.from({ length: 5 }, (_, index) => blankPng(8_500 + index, 8_500))
   await addFiles(page, [droppedFile('photos.pptx', await deckWithPictures(pictures))])
   expect(await refusals(page)).toEqual([])
   expect(await tileCount(page)).toBe(3)

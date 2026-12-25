@@ -1,6 +1,6 @@
 /** The lazy-load contract, second half: what was fetched once is kept.
  *
- *  A quarter of a gigabyte of engine is a bargain paid once and a scandal paid
+ *  83 MB of engine are a bargain paid once and a scandal paid
  *  twice, so this is the promise that makes the whole design defensible. The
  *  test states it the only way that cannot be faked: after the first visit the
  *  origin is taken off the air entirely — the browser is put offline *and* the

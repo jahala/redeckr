@@ -5,19 +5,24 @@
 // serves all of it from its own origin.
 //
 // The CDN has one address, "latest", so engine-pin.json says which build this
-// app was tested with. A file that does not match its SHA-256 is refused. The
-// CDN sends the files compressed (about 53 MB); on disk they are 262 MB.
+// app was tested with. A file that does not match its SHA-256 is refused.
 //
-// engine.json is written last. The app looks for it before it starts the
+// Two of the files are larger than a static host takes, 162 and 100 MB. They are
+// compressed and cut into pieces: soffice.wasm.1, soffice.wasm.2 and so on. The
+// app puts them together again (src/engine/client.ts). That makes 83 MB.
+//
+// engine.json holds the version and the sizes of the pieces, and is written last. The app looks for it before it starts the
 // engine, so an interrupted download reads as "not installed".
 //
 // Run: node scripts/fetch-engine.mjs   (files already in place are kept)
 import { createHash } from 'node:crypto'
 import { createReadStream, createWriteStream, existsSync } from 'node:fs'
-import { copyFile, mkdir, rename, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { pipeline } from 'node:stream/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
+import { gunzip, gzip } from 'node:zlib'
 import pin from './engine-pin.json' with { type: 'json' }
 
 /**
@@ -27,6 +32,33 @@ import pin from './engine-pin.json' with { type: 'json' }
  * @property {{ name: string, bytes: number, sha256: string }[]} files
  */
 
+/** The largest file to serve, in bytes. Cloudflare's static hosting takes 25 MiB. */
+const LARGEST = 20_000_000
+
+/** Cut the compressed file at `path` into pieces, and give their sizes.
+ *  @param {string} path @param {string} folder @param {string} name @param {number} largest */
+async function pack(path, folder, name, largest) {
+  const packed = await promisify(gzip)(await readFile(path), { level: 9 })
+  for (let at = 0; at < packed.length; at += largest) {
+    await writeFile(join(folder, `${name}.${at / largest + 1}`), packed.subarray(at, at + largest))
+  }
+}
+
+/** The pieces of a file, in order. @param {string} folder @param {string} name */
+async function piecesOf(folder, name) {
+  const pieces = []
+  for (let path = join(folder, `${name}.1`); existsSync(path); path = join(folder, `${name}.${pieces.length + 1}`)) {
+    pieces.push(await readFile(path))
+  }
+  return pieces
+}
+
+/** A file put together again from its pieces.
+ *  @param {string} folder @param {string} name @returns {Promise<Buffer>} */
+export async function unpacked(folder, name) {
+  return promisify(gunzip)(Buffer.concat(await piecesOf(folder, name)))
+}
+
 /** @param {string} path */
 async function sha256(path) {
   const hash = createHash('sha256')
@@ -34,8 +66,10 @@ async function sha256(path) {
   return hash.digest('hex')
 }
 
-/** @param {string} url @param {string} target @param {string} expected */
-async function download(url, target, expected) {
+/** Download to a file beside `target`, and hand that to `keep` once it is whole.
+ *  @param {string} url @param {string} target @param {string} expected
+ *  @param {(partial: string) => Promise<void>} keep */
+async function download(url, target, expected, keep) {
   const partial = `${target}.part`
   try {
     const response = await fetch(url)
@@ -47,7 +81,7 @@ async function download(url, target, expected) {
         + `  expected SHA-256 ${expected}\n  received SHA-256 ${actual}\n`
         + 'docs/engineering.md says how to move to another build.')
     }
-    await rename(partial, target)
+    await keep(partial)
   } finally {
     await rm(partial, { force: true })
   }
@@ -58,28 +92,45 @@ async function download(url, target, expected) {
  * @param {string} engineDir where /engine/ is served from
  * @param {string} runtimeDir the folder of the zetajs package that holds its scripts
  * @param {(line: string) => void} say
+ * @param {number} [largest] a larger file is cut into pieces of this size
  */
-export async function installEngine(wanted, engineDir, runtimeDir, say) {
+export async function installEngine(wanted, engineDir, runtimeDir, say, largest = LARGEST) {
   const manifest = join(engineDir, 'engine.json')
   const unfinished = join(engineDir, 'engine.unfinished.json')
-  await mkdir(join(engineDir, 'lowa'), { recursive: true })
+  const lowa = join(engineDir, 'lowa')
+  await mkdir(lowa, { recursive: true })
   await mkdir(join(engineDir, 'zeta'), { recursive: true })
   if (existsSync(manifest)) await rename(manifest, unfinished)
 
   for (const name of ['zeta.js', 'zetaHelper.js']) {
     await copyFile(join(runtimeDir, name), join(engineDir, 'zeta', name))
   }
+  /** @type {Record<string, number[]>} */
+  const pieces = {}
+  const belongs = new Set()
   for (const { name, bytes, sha256: expected } of wanted.files) {
-    const target = join(engineDir, 'lowa', name)
-    if (existsSync(target) && await sha256(target) === expected) {
+    const target = join(lowa, name)
+    const isCut = bytes > largest
+    const isWhole = isCut
+      ? await unpacked(lowa, name).then((body) => createHash('sha256').update(body).digest('hex') === expected, () => false)
+      : existsSync(target) && await sha256(target) === expected
+    if (isWhole) {
       say(`${name}: in place`)
-      continue
+    } else {
+      say(`${name}: downloading, ${(bytes / 1e6).toFixed(1)} MB once unpacked`)
+      await download(wanted.source + name, target, expected, (partial) => (
+        isCut ? pack(partial, lowa, name, largest) : rename(partial, target)
+      ))
     }
-    say(`${name}: downloading, ${(bytes / 1e6).toFixed(1)} MB once unpacked`)
-    await download(wanted.source + name, target, expected)
+    if (isCut) pieces[name] = (await piecesOf(lowa, name)).map((piece) => piece.length)
+    for (const own of pieces[name]?.map((_, index) => `${name}.${index + 1}`) ?? [name]) belongs.add(own)
   }
 
-  await writeFile(unfinished, `${JSON.stringify({ version: wanted.version })}\n`)
+  // The build would copy anything else in there onto the site.
+  const strays = (await readdir(lowa)).filter((name) => !belongs.has(name))
+  if (strays.length > 0) throw new Error(`Not part of this engine, move them away: ${strays.join(', ')} in ${lowa}`)
+
+  await writeFile(unfinished, `${JSON.stringify({ version: wanted.version, pieces })}\n`)
   await rename(unfinished, manifest)
   say(`engine ${wanted.version} is ready`)
 }

@@ -57,13 +57,14 @@ export interface ServedApp {
 /** Build the app, serve it and launch a browser.
  *
  *  `engine` says whether the conversion engine is part of what is served. The
- *  engine is 262 MB that a fresh clone does not have. Without it the app is
+ *  engine is 83 MB that a fresh clone does not have. Without it the app is
  *  served as such a clone would serve it, even when the engine is on disk.
- *  `pages` makes the server behave like GitHub Pages. `count` is where visits
- *  are counted; without it the build counts none. */
+ *  `pages` makes the server behave like GitHub Pages. `headless: false` opens the
+ *  browser on a screen. `count` is where visits are counted; without it the build
+ *  counts none. */
 export async function startApp(
-  { engine, pages = false, type = chromium, count }:
-  { engine: boolean; pages?: boolean; type?: BrowserType; count?: string },
+  { engine, pages = false, type = chromium, headless = true, count }:
+  { engine: boolean; pages?: boolean; type?: BrowserType; headless?: boolean; count?: string },
 ): Promise<ServedApp> {
   let log: ServedFile[] = []
   const roots: Root[] = [await buildApp([], count)]
@@ -74,7 +75,7 @@ export async function startApp(
     (file) => log.push(file),
     pages ? { folder: '/redeckr/', isolated: false } : {},
   )
-  const browser = await type.launch()
+  const browser = await type.launch({ headless })
   const goDark = async (): Promise<void> => {
     if (!server.listening) return
     const closed = new Promise<void>((resolve) => { server.close(() => resolve()) })
@@ -138,7 +139,9 @@ export async function corpusFile(name: string): Promise<DroppedFile> {
  *  phase before the input's change event returns, so "no longer loading" is its
  *  own statement that it is done. Nothing about the result is assumed: a test
  *  that waited for the page count it hopes for would report a wrong count as a
- *  timeout, which says nothing about what went wrong. */
+ *  timeout, which says nothing about what went wrong. An app that never finishes
+ *  is stopped here, before the time of the test is up, so that the report says at
+ *  which file it hung. */
 export async function addFiles(page: Page, files: readonly DroppedFile[]): Promise<void> {
   await page.setInputFiles('#file-input', [...files])
   await settled(page)
@@ -149,7 +152,7 @@ export async function settled(page: Page): Promise<void> {
   await page.waitForFunction(
     () => !['loading', 'exporting'].includes(document.body.dataset.phase ?? ''),
     null,
-    { timeout: 240_000 },
+    { timeout: 150_000 },
   )
 }
 

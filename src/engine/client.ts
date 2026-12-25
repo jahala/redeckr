@@ -7,10 +7,12 @@
  *
  *  The engine assets are served same-origin under engine/, beside the page, so the service
  *  worker can cache them and the second visit works with the network off:
- *    /engine/lowa/soffice.*        the LibreOffice WASM build (downloaded)
+ *    /engine/lowa/soffice.*        the LibreOffice WASM build (downloaded), its
+ *                                  two large files compressed and in pieces
  *    /engine/zeta/zetaHelper.js    the MIT zetajs wrapper (copied)
  *    /engine/office-thread.js      this app's UNO code, run inside the engine
- *    /engine/engine.json           written last, so its presence means the rest
+ *    /engine/engine.json           the sizes of the pieces; written last, so its
+ *                                  presence means the rest
  *  All but the office thread are put there by `node scripts/fetch-engine.mjs`.
  *
  *  LibreOffice runs in a frame of its own that nobody sees. When it runs out of
@@ -19,29 +21,32 @@
  *  so every such error is known to be the engine's, and taking the frame away
  *  takes its threads and its memory along. The next file then gets a new one. */
 
-import pin from '../../scripts/engine-pin.json' with { type: 'json' }
 import { claimMemory, raiseLimit } from './memory'
 
 /** Written out in full, because an address in the frame is not relative to this
  *  page. */
 const ENGINE = new URL('engine/', location.href).href
 
+/** What engine.json says: which files are cut into pieces, and their sizes. */
+type Pieces = Readonly<Record<string, readonly number[]>>
+
 /** Stop with words a person can act on when the engine is not there to start.
  *  The body is read, not just the status, because some hosts answer an unknown
  *  address with a page. */
-async function requireEngine(): Promise<void> {
+async function requireEngine(): Promise<Pieces> {
   let response: Response
   try {
     response = await fetch(`${ENGINE}engine.json`)
   } catch (error) {
     throw new Error(NOT_DOWNLOADED, { cause: error })
   }
-  const installed = response.ok && await response.json().then(() => true, () => false)
-  if (!installed) {
+  const installed: { pieces: Pieces } | null = response.ok ? await response.json().catch(() => null) : null
+  if (installed === null) {
     throw new Error('this copy of the app has no office converter yet.'
       + ' Run “node scripts/fetch-engine.mjs” in the project folder, restart the app,'
       + ' then add the file again.')
   }
+  return installed.pieces
 }
 
 /** Threads need a page that is cross-origin isolated. Where the host does not see
@@ -49,6 +54,8 @@ async function requireEngine(): Promise<void> {
 const NOT_ISOLATED = 'the page has to be loaded once more before it can do this.'
   + ' Export the pages you have, reload the page, and add the file again.'
   + ' If you read this a second time, this browser cannot convert office files.'
+const NO_WEBGL = 'the office converter needs WebGL, and this browser has it switched off or does not offer it.'
+  + ' Try another browser, or save the file as a PDF in the program it was made with, and add that.'
 const NOT_DOWNLOADED = 'the office converter could not be downloaded.'
   + ' Check your connection, then add the file again.'
 const NO_MEMORY = 'this device has too little free memory for the office converter.'
@@ -119,26 +126,54 @@ async function openFrame(): Promise<{ frame: HTMLIFrameElement; inside: EngineWi
 /** Called with how many bytes of the download have arrived, and of how many. */
 export type Progress = (arrived: number, all: number) => void
 
-/** The two files that make up nearly all of the engine. */
-const LARGE = pin.files.filter((file) => file.bytes > 10_000_000)
-const LARGE_BYTES = LARGE.reduce((sum, file) => sum + file.bytes, 0)
+/** Whether a worker can draw with WebGL. LibreOffice does so while it starts,
+ *  and stops without it. A page may have it where a worker has not. */
+async function drawsInWorker(): Promise<boolean> {
+  const address = URL.createObjectURL(new Blob([
+    "postMessage(typeof OffscreenCanvas === 'function' && new OffscreenCanvas(1, 1).getContext('webgl') !== null)",
+  ], { type: 'text/javascript' }))
+  const worker = new Worker(address)
+  try {
+    return await new Promise((resolve) => {
+      worker.onmessage = (event: MessageEvent<boolean>) => resolve(event.data)
+      worker.onerror = () => resolve(false)
+    })
+  } finally {
+    worker.terminate()
+    URL.revokeObjectURL(address)
+  }
+}
 
 /** The parts of LibreOffice that this app fetches itself. soffice.js would do
  *  it, and it does not always look whether the answer came whole: the engine
  *  then waits for ever. Here a broken download is an error like any other. */
-function download(onProgress: Progress) {
+function download(pieces: Pieces, onProgress: Progress) {
+  const all = Object.values(pieces).flat().reduce((sum, bytes) => sum + bytes, 0)
   let arrived = 0
-  const open = async (name: string): Promise<ReadableStream<Uint8Array<ArrayBuffer>>> => {
+  const get = async (name: string): Promise<ReadableStream<Uint8Array<ArrayBuffer>>> => {
     const response = await fetch(`${ENGINE}lowa/${name}`)
     if (!response.ok || response.body === null) throw new Error(`${name} answered ${response.status}`)
-    if (!LARGE.some((file) => file.name === name)) return response.body
-    return response.body.pipeThrough(new TransformStream({
+    return response.body
+  }
+  const open = async (name: string): Promise<ReadableStream<Uint8Array<ArrayBuffer>>> => {
+    const sizes = pieces[name]
+    if (sizes === undefined) return get(name)
+    const { readable, writable } = new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
       transform(chunk, controller) {
         arrived += chunk.length
-        onProgress(Math.min(arrived, LARGE_BYTES), LARGE_BYTES)
+        onProgress(Math.min(arrived, all), all)
         controller.enqueue(chunk)
       },
-    }))
+    })
+    const join = async (): Promise<void> => {
+      for (const index of sizes.keys()) {
+        await (await get(`${name}.${index + 1}`)).pipeTo(writable, { preventClose: true })
+      }
+      await writable.close()
+    }
+    // Whoever reads the file hears that a piece did not come.
+    join().catch((error: unknown) => writable.abort(error).catch(() => {}))
+    return readable.pipeThrough(new DecompressionStream('gzip'))
   }
   return {
     /** The program, compiled while it arrives. */
@@ -164,10 +199,13 @@ function hearEveryError(inside: EngineWindow, stop: (cause: unknown) => void): v
 
 async function boot(onProgress: Progress): Promise<Engine> {
   if (!crossOriginIsolated) throw new Error(NOT_ISOLATED)
-  await requireEngine()
+  if (!await drawsInWorker()) throw new Error(NO_WEBGL)
+  const pieces = await requireEngine()
   // What was fetched before comes from the cache, in no time worth reporting.
-  const kept = await caches.match(`${ENGINE}lowa/soffice.wasm`) !== undefined
-  const files = download(kept ? () => {} : onProgress)
+  // The last piece of the program is the last thing to arrive.
+  const last = `${ENGINE}lowa/soffice.wasm.${pieces['soffice.wasm']?.length}`
+  const kept = await caches.match(last) !== undefined
+  const files = download(pieces, kept ? () => {} : onProgress)
   const { frame, inside } = await openFrame()
   let stop = (_cause: unknown): void => {}
   const stopped = new Promise<never>((_resolve, reject) => {

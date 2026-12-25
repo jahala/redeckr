@@ -279,7 +279,7 @@ async function readFile(file: File, at: number, total: number): Promise<Loaded<S
   }
 }
 
-/** Some 260 MB, on the first office file. */
+/** Some 83 MB, on the first office file. */
 const GETTING_CONVERTER = 'Getting the Office converter ready. This happens once.'
 
 function tileFor(ref: PageRef, index: number): HTMLLIElement {
