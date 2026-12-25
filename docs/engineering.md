@@ -35,6 +35,8 @@ How code is written, tested and shipped here. The test commands and their times 
 | The app has one name, reDeckr | `tests/repo.spec.ts`, `tests/licences.spec.ts` |
 | The page looks as the owner approved it (`.brand/`) | nothing yet; compared by eye |
 | `src/core/` does not import the page or the engine | `tests/repo.spec.ts` |
+| The public site gets the two headers that the converter needs | `tests/repo.spec.ts` |
+| A browser that cannot run the converter is told so before the download | `tests/no-webgl.spec.ts` |
 | Docs name only paths that exist, and AGENTS.md stays under 150 lines | `tests/repo.spec.ts` |
 | No path from anyone's own computer, no engine file and no key is committed | `tests/repo.spec.ts` |
 | Types are right in the app, the tests, the scripts and the workers; no promise is left unawaited | `npm run check` |
@@ -73,23 +75,29 @@ These are usual foundations that a static page with no accounts, no money and no
 ## Moving to another engine
 
 1. Put the new files' sizes and SHA-256 hashes, and a new version, in `scripts/engine-pin.json`.
-2. Run `npm run engine`, then `npm run test:engine`. The memory limit is raised by looking for how the engine asks for memory (`src/engine/memory.ts`); a build that asks another way fails there.
+2. Move `public/engine/lowa/` to the trash. Run `npm run engine`, then `npm run test:engine`. The memory limit is raised by looking for how the engine asks for memory (`src/engine/memory.ts`); a build that asks another way fails there.
 3. Run `node scripts/fidelity-render.mjs` and compare the pictures in `docs/findings/fidelity/` with the [rubric](fidelity-rubric.md).
 4. Check [THIRD-PARTY.md](../THIRD-PARTY.md) against the new build.
 
 ## Hosting
 
-The public site is https://redeckr.com, on GitHub Pages. The deploy job in `.github/workflows/ci.yml` builds it. Another host must:
+The public site is https://redeckr.com, on Cloudflare's static hosting. It is files only, with no code that runs there. [Requests for them are free and unlimited](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), so more visitors cost nothing. Keep it that way: a script in front of the files (`main` in `wrangler.jsonc`) would count, and so would a storage service.
+
+- The deploy job in `.github/workflows/ci.yml` builds and sends it. Its key may change Workers in the account and nothing else, and only a push to `master` gets it.
+- To take a version back, revert the commit and push. Faster, in Cloudflare: Workers, `redeckr`, Deployments, Rollback.
+- redeckr.com, the redirect from www.redeckr.com and "Always Use HTTPS" are set in Cloudflare and not in this repository.
+
+Another host must:
 
 - answer 404 for a file that does not exist;
-- serve files of 162 MB and 100 MB, the two largest parts of the engine. Cloudflare's static hosting stops at 25 MiB for one file ([limits](https://developers.cloudflare.com/workers/platform/limits/)), so there those two need another store on the same address;
+- take files of 20 MB. Cloudflare stops at 25 MiB for one file ([limits](https://developers.cloudflare.com/workers/platform/limits/)), so `scripts/fetch-engine.mjs` cuts the two large files of the engine into pieces;
 - serve `licences.html` with the rest. It holds the notices that must go along ([THIRD-PARTY.md](../THIRD-PARTY.md)).
 
 Install the engine before `npm run build`. The build copies it into `dist/`. The addresses in it are relative, so it works at the root of a site and in a folder.
 
-**Counting visits.** A build counts visits when `VITE_COUNT` is set to `https://<token>@<host>`, the public token and the address of a [cfx-analytics](https://github.com/c-f-x/cfx-analytics) project. The deploy job in `.github/workflows/ci.yml` takes it from a variable of the repository, so a fork counts nothing. Nothing holds yet that the variable is set: look at the footer of the deployed page, which says so when visits are counted.
+**Counting visits.** A build counts visits when `VITE_COUNT` is set to `https://<token>@<host>`, the public token and the address of a [cfx-analytics](https://github.com/c-f-x/cfx-analytics) project. The deploy job in `.github/workflows/ci.yml` takes it from a variable of the repository, so a fork counts nothing. The job stops when the variable is not set.
 
-It is best to send `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` with every file. The converter needs them. Where the host cannot, as on GitHub Pages, the service worker adds them. The first visit then loads twice, and only while nobody has begun (`src/ui/offline.ts`). An office file added before that is refused, with what to do about it.
+It is best to send `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` with every file. The converter needs them. `public/_headers` has them for Cloudflare. Where the host cannot, as on GitHub Pages, the service worker adds them. The first visit then loads twice, and only while nobody has begun (`src/ui/offline.ts`). An office file added before that is refused, with what to do about it.
 
 ## The README's picture
 

@@ -2,7 +2,7 @@
 
 A web page that merges PDFs, images and office documents into one PDF inside the browser tab, for people who must hand over one file made of many and do not want to upload them. It is a static site in TypeScript with no server. The licence is MIT.
 
-**State:** the app works. The public site is https://redeckr.com, on GitHub Pages, and every push to `master` that passes all tests goes there.
+**State:** the app works. The public site is https://redeckr.com, on Cloudflare, and every push to `master` that passes all tests goes there.
 
 ## Start here
 

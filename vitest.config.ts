@@ -20,7 +20,7 @@ const BROWSER = [
   'update',
 ].map((name) => `tests/${name}.spec.ts`)
 
-/** These also need the 262 MB conversion engine (scripts/fetch-engine.mjs). */
+/** These also need the conversion engine (scripts/fetch-engine.mjs). */
 const ENGINE = [
   'cache',
   'convert',

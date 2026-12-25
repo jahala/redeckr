@@ -114,7 +114,7 @@ it('shows how far the download has come, and only the first time', async () => {
 
   await addFiles(page, [await corpusFile('memo.docx')])
   const first = await seen()
-  const shares = first.flatMap((text) => /^(\d+) of 82 MB$/.exec(text)?.[1] ?? []).map(Number)
+  const shares = first.flatMap((text) => /^(\d+) of \d\d MB$/.exec(text)?.[1] ?? []).map(Number)
   expect(shares.length).toBeGreaterThan(5)
   expect(shares).toEqual([...shares].sort((a, b) => a - b))
   expect(first.filter((text) => text === 'Getting the Office converter ready. This happens once.'), 'said out loud, once').toHaveLength(1)

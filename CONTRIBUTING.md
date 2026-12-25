@@ -16,7 +16,7 @@ npm test               # the quick tests
 npm run test:browser   # the app in Chromium
 ```
 
-The engine tests need the conversion engine, 262 MB on disk:
+The engine tests need the conversion engine:
 
 ```sh
 npm run engine

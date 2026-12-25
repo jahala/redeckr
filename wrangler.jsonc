@@ -1,0 +1,11 @@
+// The public site on Cloudflare: files only, and no code that runs there. That
+// costs nothing, however many people come (docs/engineering.md, Hosting).
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "redeckr",
+  "compatibility_date": "2026-12-25",
+  "assets": { "directory": "./dist", "not_found_handling": "none" },
+  // redeckr.com is set in Cloudflare, so a deployment needs no right to change it.
+  "workers_dev": false,
+  "preview_urls": false
+}

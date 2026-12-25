@@ -37,7 +37,7 @@ The build is split by when a visitor needs each part.
 
 ## The engine
 
-The engine is LibreOffice compiled to WebAssembly. `scripts/fetch-engine.mjs` puts it in `public/engine/`, and git ignores it. The script writes `public/engine/engine.json` last. The app reads that file before it starts the engine, so a missing or half-finished download gives a message instead of a page that never answers.
+The engine is LibreOffice compiled to WebAssembly. `scripts/fetch-engine.mjs` puts it in `public/engine/`, and git ignores it. Its two large files, 162 and 100 MB, are compressed and cut into pieces of at most 20 MB. `src/engine/client.ts` puts them together again while they arrive. The script writes `public/engine/engine.json` last. The app reads that file before it starts the engine, so a missing or half-finished download gives a message instead of a page that never answers.
 
 It lives in a hidden frame that `src/engine/client.ts` makes for it. LibreOffice stops for good when its memory is full or a part of it is missing, and tells nobody but its own window. The frame gives it a window where every error is known to be its own. When one comes, the file is refused with words, the frame is taken away with its threads and memory, and the next file gets a new one.
 

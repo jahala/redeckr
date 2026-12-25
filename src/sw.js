@@ -16,7 +16,7 @@
  *             and nothing else, and qpdf, which opens protected PDFs. A page
  *             whose picture has not arrived still merges, reorders, rotates and
  *             exports.
- *   /engine/  a quarter of a gigabyte of LibreOffice, on the same terms.
+ *   /engine/  83 MB of LibreOffice, on the same terms.
  *
  * The files in /lazy/ carry a hash in their names and the engine's do not
  * change within a version, so both are answered from the cache and never asked
@@ -66,7 +66,7 @@ const CODE_URL = /["'`]([^"'`\s<>]+?\.(?:js|mjs|css|woff2))(?:\?[^"'`\s<>]*)?["'
  *
  * Two kinds of URL are dropped on purpose:
  *
- * The on-demand tiers, because hauling a quarter of a gigabyte of engine
+ * The on-demand tiers, because hauling 83 MB of engine
  * in at install time would undo the whole point of loading them lazily, and
  * would make every visitor who merges two PDFs pay for a converter they never
  * open; they have caches of their own, filled first-hand once they are asked

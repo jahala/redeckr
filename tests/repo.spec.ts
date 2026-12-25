@@ -68,9 +68,15 @@ it('nothing private is committed', () => {
   expect(ours.flatMap((path) => privateThings(read(path)).map((found) => `${path}: ${found}`))).toEqual([])
 })
 
+it('the public site gets the two headers that the converter needs', () => {
+  const forEveryFile = /^\/\*\n((?: {2}.+\n)+)/m.exec(read('public/_headers'))?.[1]?.trim().split(/\n\s*/)
+  expect(forEveryFile).toEqual(['Cross-Origin-Opener-Policy: same-origin', 'Cross-Origin-Embedder-Policy: require-corp'])
+})
+
 it('the engine is not committed', () => {
-  const engine = new Set(enginePin.files.map((file) => file.name))
-  expect(files.filter((path) => engine.has(path.split('/').at(-1) ?? ''))).toEqual([])
+  const isEngine = (path: string): boolean => enginePin.files.some(({ name }) => (path.split('/').at(-1) ?? '').startsWith(name))
+  expect(isEngine('dist/engine/lowa/soffice.wasm.1')).toBe(true)
+  expect(files.filter(isEngine)).toEqual([])
 })
 
 it('the core knows nothing of the page or the engine', () => {
@@ -94,8 +100,7 @@ it('every version and size is said the same way everywhere', () => {
   expect(thirdParty).toContain(`| ${enginePin.version.split('-')[0]} |`)
 
   const megabytes = Math.round(enginePin.files.reduce((sum, file) => sum + file.bytes, 0) / 1e6)
-  expect(read('README.md')).toContain(`${megabytes} MB on disk`)
-  expect(read('CONTRIBUTING.md')).toContain(`${megabytes} MB on disk`)
+  expect(read('README.md')).toContain(`${megabytes} MB once unpacked`)
 })
 
 /** The names the app had until 2026-12-25, in pieces so that this file has none. */

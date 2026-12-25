@@ -9,6 +9,7 @@ on:
       - src/**
       - public/engine/**
       - scripts/engine-pin.json
+      - scripts/fetch-engine.mjs
       - scripts/static-server.mjs
       - tests/other-browsers.spec.ts
       - tests/app-harness.ts
@@ -38,6 +39,6 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: public/engine/lowa
-          key: engine-${{ hashFiles('scripts/engine-pin.json') }}
+          key: engine-${{ hashFiles('scripts/engine-pin.json', 'scripts/fetch-engine.mjs') }}
       - run: npm run engine
       - run: npx vitest run --project engine tests/other-browsers.spec.ts -t webkit

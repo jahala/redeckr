@@ -15,6 +15,7 @@ import { execFileSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { unpacked } from './fetch-engine.mjs'
 import { listen } from './static-server.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -29,7 +30,12 @@ execFileSync(process.execPath, [join(root, 'scripts/fetch-engine.mjs')], { stdio
 mkdirSync(outDir, { recursive: true })
 const samples = readdirSync(corpusDir).filter((name) => /\.(docx|xlsx|pptx)$/.test(name)).sort()
 
-const { server, origin } = await listen([root, join(root, 'public')])
+// The page loads LibreOffice the way its publisher does, so it needs the two
+// large files whole.
+const large = new Map(await Promise.all(['soffice.wasm', 'soffice.data'].map(
+  async (name) => /** @type {const} */ ([`/engine/lowa/${name}`, await unpacked(join(root, 'public/engine/lowa'), name)]),
+)))
+const { server, origin } = await listen([root, join(root, 'public'), large])
 const browser = await chromium.launch()
 const rendered = []
 try {

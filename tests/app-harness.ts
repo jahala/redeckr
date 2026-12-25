@@ -57,7 +57,7 @@ export interface ServedApp {
 /** Build the app, serve it and launch a browser.
  *
  *  `engine` says whether the conversion engine is part of what is served. The
- *  engine is 262 MB that a fresh clone does not have. Without it the app is
+ *  engine is 83 MB that a fresh clone does not have. Without it the app is
  *  served as such a clone would serve it, even when the engine is on disk.
  *  `pages` makes the server behave like GitHub Pages. `headless: false` opens the
  *  browser on a screen. `count` is where visits are counted; without it the build

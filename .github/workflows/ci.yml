@@ -41,31 +41,27 @@ jobs:
       - run: npx playwright install --with-deps chromium firefox
       - run: npm run test:browser
       # The pinned engine is downloaded once and then comes from this cache, until
-      # the pin changes. The script checks every file's hash either way.
+      # the pin or the script changes. The script checks every file's hash either way.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: public/engine/lowa
-          key: engine-${{ hashFiles('scripts/engine-pin.json') }}
+          key: engine-${{ hashFiles('scripts/engine-pin.json', 'scripts/fetch-engine.mjs') }}
       - run: npm run engine
       # On a virtual screen, which Firefox needs (tests/other-browsers.spec.ts).
       - run: xvfb-run -a npm run test:engine
 
-  # The site on GitHub Pages. A pull request is only built and tested.
+  # The public site on Cloudflare. A pull request is only built and tested.
   deploy:
     if: github.event_name == 'push'
     needs: [quick, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
     environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      name: production
+      url: https://redeckr.com
     # One at a time, and never stopped half way.
     concurrency:
-      group: pages
+      group: production
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,14 +73,14 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: public/engine/lowa
-          key: engine-${{ hashFiles('scripts/engine-pin.json') }}
+          key: engine-${{ hashFiles('scripts/engine-pin.json', 'scripts/fetch-engine.mjs') }}
       - run: npm run engine
       # Only here: no other build counts visits (docs/engineering.md).
-      - run: npm run build
+      - run: test -n "$VITE_COUNT" && npm run build
         env:
           VITE_COUNT: ${{ vars.VITE_COUNT }}
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: dist
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - run: npx --yes wrangler@4.177.0 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: false

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { minifySync } from 'rolldown/utils'
 import { defineConfig, type Plugin } from 'vite'
 import { licences } from './scripts/licences-page.mjs'
@@ -58,6 +58,8 @@ function serviceWorker(): Plugin {
             enginePin.version,
             read('node_modules/zetajs/package.json'),
             read('public/engine/office-thread.js'),
+            // The sizes of the pieces: those of two builds must not be mixed.
+            existsSync(new URL('public/engine/engine.json', import.meta.url)) ? read('public/engine/engine.json') : '',
           ]),
         }
         const worker = minifySync('sw.js', `const VERSIONS = ${JSON.stringify(versions)}\n${read('src/sw.js')}`)

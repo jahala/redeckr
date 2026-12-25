@@ -80,8 +80,16 @@ The owner chose it from a mockup of every screen. It is written down in [.brand/
 
 ## 19. The public site counts visits, without cookies (2026-12-25)
 
-The owner wants to know how many people use it. "Nothing leaves the tab" was therefore no longer true, and the promise is now the narrower one that matters: no file does. The site starts on GitHub Pages, and sends one message for a visit to the owner's own counter, cfx-analytics. The counter is a setting of the build and not a line in the code, so the tests, a local run and somebody else's copy hold no counting code at all. Which files people add is not counted, not even their number.
+The owner wants to know how many people use it. "Nothing leaves the tab" was therefore no longer true, and the promise is now the narrower one that matters: no file does. The site sends one message for a visit to the owner's own counter, cfx-analytics. The counter is a setting of the build and not a line in the code, so the tests, a local run and somebody else's copy hold no counting code at all. Which files people add is not counted, not even their number.
 
 ## 20. The app is called reDeckr (2026-12-25)
 
 This replaces decision 17. The owner registered redeckr.com and took the name from it, because another product already uses Decker. In text it has a capital D, so that people read "re-deck". Addresses, code and file names are `redeckr`. Nobody used the app yet, so the old name has no redirect here either.
+
+## 21. The public site is on Cloudflare, as files only (2026-12-25)
+
+The owner chose it over GitHub Pages, "as long as we keep it dirt cheap". GitHub Pages has a soft limit of 100 GB a month and cannot send the two headers of decision 16. Cloudflare's static hosting has no limit on requests, costs nothing and sends the headers, so the first visit no longer loads twice. The service worker still adds them, for anyone who puts a copy on a host that cannot.
+
+Cloudflare takes files of up to 25 MiB, and the converter has one of 162 MB. A storage service would have done, and has a price above a certain use. So the two large files are compressed and cut into pieces instead, and the app puts them together. The download fell from 262 to 83 MB. Compression by the host would make it about 52, and only on a host that does it.
+
+We serve the converter ourselves. Its publisher has a public address for it, with no fixed version and no promise that it stays, and whoever serves it could see who converts files and change what runs beside them.
