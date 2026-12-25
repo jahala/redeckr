@@ -16,6 +16,7 @@
 .look-bar { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 16px 16px; }
 .look-bar p { display: flex; gap: 4px 12px; min-width: 0; }
 .look-bar b, .look-page { flex: none; font-variant-numeric: tabular-nums; }
+.look-page:empty { display: none; }
 .look-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .look button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--redeckr-radius-button); }
 .look button:hover:not(:disabled) { background: #fff2; }
