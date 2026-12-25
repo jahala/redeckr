@@ -1,6 +1,6 @@
 /** The connection drops while the converter is being downloaded.
  *
- *  It is a quarter of a gigabyte in six files, so this happens to real people on
+ *  It is 83 MB in nine files, so this happens to real people on
  *  a train. The person must be told, and the same tab must be able to try again. */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { afterAll, beforeAll, expect, it } from 'vitest'
@@ -22,8 +22,9 @@ const FILES = [
   '/engine/zeta/zetaHelper.js',
   '/engine/lowa/soffice.js',
   '/engine/lowa/soffice.data.js.metadata',
-  '/engine/lowa/soffice.data',
-  '/engine/lowa/soffice.wasm',
+  '/engine/lowa/soffice.data.1',
+  '/engine/lowa/soffice.wasm.1',
+  '/engine/lowa/soffice.wasm.3',
   '/engine/office-thread.js',
 ]
 
@@ -76,7 +77,7 @@ it.each([['with', 'allow'], ['without', 'block']] as const)('gives a message for
 
 it('can try again in the same tab', async () => {
   const page = await tab('allow')
-  cut = '/engine/lowa/soffice.wasm'
+  cut = '/engine/lowa/soffice.wasm.2'
   await addFiles(page, [await corpusFile('memo.docx')])
   cut = null
   expect(await tileCount(page)).toBe(1)
@@ -113,7 +114,7 @@ it('shows how far the download has come, and only the first time', async () => {
 
   await addFiles(page, [await corpusFile('memo.docx')])
   const first = await seen()
-  const shares = first.flatMap((text) => /^(\d+) of 2\d\d MB$/.exec(text)?.[1] ?? []).map(Number)
+  const shares = first.flatMap((text) => /^(\d+) of 82 MB$/.exec(text)?.[1] ?? []).map(Number)
   expect(shares.length).toBeGreaterThan(5)
   expect(shares).toEqual([...shares].sort((a, b) => a - b))
   expect(first.filter((text) => text === 'Getting the Office converter ready. This happens once.'), 'said out loud, once').toHaveLength(1)

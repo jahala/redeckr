@@ -8,6 +8,7 @@ const BROWSER = [
   'count',
   'first-paint',
   'matches-screen',
+  'no-webgl',
   'offline',
   'pages',
   'previews',
