@@ -161,6 +161,8 @@ export async function refusals(page: Page): Promise<string[]> {
 /** Load the app in a page already in hand: the caller may want to watch its
  *  traffic from the very first request. */
 export async function visitApp(page: Page, origin: string): Promise<void> {
+  page.on('console', (m) => console.log('CONSOLE', m.type(), m.text().slice(0, 1500)))
+  page.on('worker', (w) => console.log('WORKER', w.url().slice(0, 100)))
   page.on('pageerror', (error) => console.error(`page error: ${error.message}`))
   await page.goto(`${origin}/`, { waitUntil: 'load' })
   // The app's first render writes the phase, so it is the app saying it runs.

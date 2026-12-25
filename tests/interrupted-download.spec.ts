@@ -63,6 +63,7 @@ it.each([['with', 'allow'], ['without', 'block']] as const)('gives a message for
     // A tab of its own, because what arrived whole is kept and not asked for again.
     const page = await tab(serviceWorkers)
     cut = file
+    console.log('CUT', file, new Date().toISOString())
     broken = 0
     await addFiles(page, [await corpusFile('memo.docx')])
     cut = null

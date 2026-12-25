@@ -158,7 +158,13 @@ function download(onProgress: Progress) {
  *
  *  A promise that nobody handled is not one of them. LibreOffice asks to read
  *  the clipboard when it starts, and Firefox and Safari refuse in that way. */
+function tell(what: string, e: any): void {
+  const error = e?.error ?? e?.reason ?? e
+  console.info('DIAG', Math.round(performance.now()), what, String(e), e?.message, e?.filename, e?.lineno, e?.target?.src ?? e?.target?.href, String(error), error?.name, error?.stack, String(error?.cause), error?.cause?.message, String(error?.cause?.error), error?.cause?.filename)
+}
 function hearEveryError(inside: EngineWindow, stop: (cause: unknown) => void): void {
+  inside.addEventListener('error', (e) => tell('error event', e), true)
+  inside.addEventListener('unhandledrejection', (e) => tell('unhandled', e))
   inside.addEventListener('error', stop, true)
 }
 
@@ -182,28 +188,31 @@ async function boot(onProgress: Progress): Promise<Engine> {
       wasmPkg: `url:${ENGINE}lowa/`,
     })
     // Called when LibreOffice gives up, as it does when its memory is full.
-    helper.Module.onAbort = stop
-    const memory = claimMemory(inside.WebAssembly)
+    helper.Module.onAbort = (what) => { tell('abort', what); stop(what) }
+    const memory = claimMemory(inside.WebAssembly); tell('memory ' + String(memory?.buffer.byteLength), '')
     if (memory === null) throw new Error(NO_MEMORY)
     helper.Module.wasmMemory = memory
     const data = new Map(await Promise.all(['soffice.data', 'soffice.data.js.metadata'].map(
       async (name) => [name, await files.keep(name)] as const,
     )))
+    tell('data kept', '')
     const { locateFile } = helper.Module
     helper.Module.locateFile = (name, folder) => data.get(name) ?? locateFile(name, folder)
     helper.Module.instantiateWasm = (imports, done) => {
-      files.compile(inside.WebAssembly, imports).then(({ instance, module }) => done(instance, module), stop)
+      files.compile(inside.WebAssembly, imports).then(({ instance, module }) => { tell('compiled', ''); done(instance, module) }, (e) => { tell('compile failed', e); stop(e) })
       return {} // "The exports come later", in the words of soffice.js.
     }
     const listeners: Engine['listeners'] = new Set()
     const engine: Engine = { helper, listeners, stopped, remove: () => frame.remove() }
     helper.start(() => {
+      tell('thread started', '')
       helper.thrPort.onmessage = (event) => { for (const listener of listeners) listener(event.data) }
     })
     await answer(engine, (message) => message.cmd === 'engine-ready')
     for (const address of data.values()) URL.revokeObjectURL(address)
     return engine
   } catch (error) {
+    tell('boot failed', error)
     frame.remove()
     if (error instanceof Error && error.message === NO_MEMORY) throw error
     throw new Error(NOT_DOWNLOADED, { cause: error })
