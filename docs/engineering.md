@@ -83,7 +83,7 @@ These are usual foundations that a static page with no accounts, no money and no
 
 The public site is https://redeckr.com, on Cloudflare's static hosting. It is files only, with no code that runs there. [Requests for them are free and unlimited](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), so more visitors cost nothing. Keep it that way: a script in front of the files (`main` in `wrangler.jsonc`) would count, and so would a storage service.
 
-- The deploy job in `.github/workflows/ci.yml` builds and sends it. Its key may change Workers in the account and nothing else, and only a push to `master` gets it.
+- The deploy job in `.github/workflows/ci.yml` builds and sends it. Its key may change every Worker in the account, the narrowest right Cloudflare has for this. So only a push to `master` gets it, in a job of its own that runs no code but Cloudflare's tool.
 - To take a version back, revert the commit and push. Faster, in Cloudflare: Workers, `redeckr`, Deployments, Rollback.
 - redeckr.com, the redirect from www.redeckr.com and "Always Use HTTPS" are set in Cloudflare and not in this repository.
 
