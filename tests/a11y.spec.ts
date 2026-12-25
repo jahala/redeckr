@@ -343,7 +343,7 @@ it('the whole job can be done from the keyboard', async () => {
 
   // Rotate and delete, by keyboard, from the tile the user is standing on.
   const before = await tileCount(page)
-  for (const button of ['earlier', 'later', 'rotate']) {
+  for (const button of ['larger', 'earlier', 'later', 'rotate']) {
     await page.keyboard.press('Tab')
     expect(await focusPath(page)).toContain(button)
   }
@@ -373,6 +373,22 @@ it('the whole job can be done from the keyboard', async () => {
   // The button is switched off while it works, and the browser then drops focus.
   expect(await page.evaluate(() => document.activeElement?.id), 'focus must return to Export').toBe('export')
 }, 90_000)
+
+it('a page shown large is legible, keeps the keyboard in it, and gives it back', async () => {
+  await page.locator('.larger').first().focus()
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('.look-stage [data-drawn=large]')
+  expect(await page.evaluate(() => window.__a11y.contrastFailures())).toEqual([])
+  expect(await focusPath(page)).toBe('button.look-close')
+  expect((await page.evaluate(() => window.__a11y.focusRingContrast()))?.ratio).toBeGreaterThanOrEqual(3)
+  const reached = await tabThrough(page, 4)
+  expect(reached.filter((where) => !where.includes('look') && where !== 'body'), 'the board is out of reach').toEqual([])
+  await page.setViewportSize({ width: 320, height: 512 })
+  expect((await sidewaysOverflow(page)).filter((over) => over.includes('look'))).toEqual([])
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.keyboard.press('Escape')
+  expect(await focusPath(page)).toContain('larger')
+}, 60_000)
 
 it('the error screen is legible and announces itself', async () => {
   await page.locator('#add-files').focus()

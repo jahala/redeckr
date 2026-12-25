@@ -16,7 +16,7 @@
   /* type */
   --redeckr-font-heading: 'Schibsted Grotesk', 'Schibsted stand-in', system-ui, sans-serif;
   --redeckr-font-body: 'Schibsted Grotesk', 'Schibsted stand-in', system-ui, sans-serif;
-  --redeckr-text-h1: clamp(2.5rem, 6.3vw, 5.75rem);
+  --redeckr-text-h1: clamp(2.5rem, 5.3vw, 5.2rem);
   --redeckr-text-h2: 1.3125rem;
   --redeckr-text-lead: 1.3125rem;
   --redeckr-text-body: 1.125rem;

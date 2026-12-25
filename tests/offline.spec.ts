@@ -102,6 +102,12 @@ it('assembles and exports with the network gone', async () => {
   expect(await refusals(page), 'nothing should have been refused').toEqual([])
   expect(await tileCount(page)).toBe(PAGE_SIZES.length + 1)
 
+  // A page shown large comes in a part of its own, with styles of its own.
+  await page.locator('.larger').last().click()
+  await page.waitForSelector('.look-stage img')
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.look') as Element).display)).toBe('grid')
+  await page.keyboard.press('Escape')
+
   // Arrange, by keyboard: grab the first page, carry it one place later, drop.
   await page.locator('#page-grid .tile').first().focus()
   await page.keyboard.press(' ')

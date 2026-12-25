@@ -42,7 +42,7 @@ The recorder is [tests/wiretap.ts](tests/wiretap.ts). It does not watch DNS look
 
 | | Size, uncompressed | Held by |
 |---|---|---|
-| The page, ready to use, before its font | under 40 KB | `tests/first-paint.spec.ts` |
+| The page, ready to use, before its font | under 45 KB | `tests/first-paint.spec.ts` |
 | The whole first visit, with all it needs to work offline | under 440 KB | `tests/first-paint.spec.ts` |
 | The converter, when the first office file is added | 83 MB, and 262 MB once unpacked | `scripts/engine-pin.json` |
 

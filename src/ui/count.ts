@@ -38,13 +38,10 @@ export function message({ address, referrer, time }: Visit, token: string): stri
 /** Count this visit, and say on the page that visits are counted. Nobody who
  *  asks not to be tracked is counted. Call it before the service worker is
  *  registered, which may load the page once more. */
-export function countVisit(footer: HTMLElement): void {
+export function countVisit(about: HTMLElement): void {
   if (!import.meta.env.VITE_COUNT) return
   const counter = new URL(import.meta.env.VITE_COUNT)
-  const note = document.createElement('span')
-  note.className = 'counted'
-  note.textContent = 'Visits are counted without cookies, in the EU'
-  footer.lastElementChild?.before(note)
+  about.append(' Visits are counted without cookies, in the EU.')
 
   const asksNotTo = navigator.doNotTrack === '1' || Reflect.get(navigator, 'globalPrivacyControl') === true
   if (asksNotTo || loadsAgain()) return

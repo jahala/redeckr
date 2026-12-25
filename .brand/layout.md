@@ -20,7 +20,7 @@
 |-------|-------|-------|
 | container | 1320px max-width | Words and picture on the first screen; the band itself runs edge to edge |
 | gutter | 40px | The side of every screen; it shrinks with the window (3vw), to 16px on a phone |
-| measure | 25em | The sentence under the promise |
+| measure | 25em | The sentence under the headline, and under each of the three steps |
 
 ## Breakpoints
 
@@ -28,4 +28,4 @@
 |------------|-------|--------------|
 | 380px | phone-small | Pages stand 18px apart |
 | 560px | phone | Two pages in a row, the two main buttons share a row of their own |
-| 860px | tablet | The picture moves from beside the words to under them |
+| 860px | tablet | The picture moves from beside the words to under them, and the three steps stand under each other |

@@ -97,7 +97,7 @@ it('works when the counter cannot be reached, and says that visits are counted',
   await addFiles(page, [droppedFile('one.pdf', await makePdf([[300, 400]]))])
   expect(await refusals(page)).toEqual([])
   expect(errors).toEqual([])
-  expect(await page.locator('footer').textContent()).toContain('Visits are counted without cookies, in the EU')
+  expect(await page.textContent('#about')).toBe('reDeckr is free and open source. Visits are counted without cookies, in the EU.')
   await tap.close()
 })
 
