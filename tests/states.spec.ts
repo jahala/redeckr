@@ -24,8 +24,8 @@ async function open(context?: BrowserContext): Promise<Page> {
 
 const pages = (count: number) => makePdf(Array.from({ length: count }, (_, at) => [301 + at, 400] as const))
 
-/** What is on the screen, as somebody who looks at it reads it. */
-const words = (page: Page) => page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').trim())
+/** What a part of the screen says, as somebody who looks at it reads it. */
+const words = async (page: Page, part: string) => (await page.locator(part).innerText()).replace(/\s+/g, ' ').trim()
 
 /** Write down what `#busy` says and how full its band is, every time it changes. */
 async function watchProgress(page: Page): Promise<() => Promise<Array<{ says: string; share: number | null }>>> {
@@ -46,10 +46,45 @@ it('is called reDeckr, and starts with one thing to do', async () => {
   const page = await open()
   expect(await page.title()).toBe('reDeckr: many files in, one PDF out')
   expect(await page.textContent('h1')).toBe('reDeckr')
-  expect(await words(page)).toBe('reDeckr Your files stay on this device.'
-    + ' Add PDFs, photos, Word, Excel or PowerPoint, and get one PDF back.'
-    + ' Add files or drop them anywhere on this page Licences')
+  expect(await words(page, '.say')).toBe('Make one PDF out of many files.'
+    + ' Add PDFs, photos, Word, Excel and PowerPoint files.'
+    + ' Put the pages in order, turn or remove them, and save everything as one PDF.')
+  expect(await words(page, '#strip')).toBe('Add files or drop them anywhere on this page Your files stay on this device.')
   expect(await page.locator('button:visible').count()).toBe(1)
+})
+
+it('shows how it works under the first screen, until there are pages', async () => {
+  const page = await open()
+  expect(await page.locator('#steps h3').allInnerTexts())
+    .toEqual(['1. Add your files', '2. Put the pages in order', '3. Save one PDF'])
+  expect(await page.locator('#steps svg:visible').count()).toBe(3)
+  await addFiles(page, [droppedFile('one.pdf', await pages(1))])
+  expect(await page.isVisible('#steps')).toBe(false)
+})
+
+it.each([[1440, 900], [1280, 720], [820, 1180], [390, 844]])(
+  'has its button and the top of the pictures in a window of %i by %i', async (width, height) => {
+    const page = await open(await app.browser.newContext({ serviceWorkers: 'block', viewport: { width, height } }))
+    const button = await page.locator('#start').boundingBox()
+    const steps = await page.locator('#steps').boundingBox()
+    expect(button!.y + button!.height).toBeLessThanOrEqual(height)
+    expect(steps!.y, 'there is more below').toBeLessThan(height - 40)
+  })
+
+it('says what it is at the foot of both screens, with ways to reach its maker', async () => {
+  const page = await open()
+  const links = () => page.$$eval('footer a', (all) => all.map((link) => [link.textContent, link.getAttribute('href'), link.getAttribute('target')]))
+  const expected = [
+    ['GitHub', 'https://github.com/jahala/redeckr', '_blank'],
+    ['Report a problem', 'https://github.com/jahala/redeckr/issues', '_blank'],
+    ['Buy me a coffee', 'https://buymeacoffee.com/jahala', '_blank'],
+    ['Licences', 'licences.html', '_blank'],
+  ]
+  expect(await words(page, '#about')).toBe('reDeckr is free and open source.')
+  expect(await links()).toEqual(expected)
+  await addFiles(page, [droppedFile('one.pdf', await pages(1))])
+  expect(await page.isVisible('#about')).toBe(true)
+  expect(await links()).toEqual(expected)
 })
 
 it('has a board with its two buttons at the top and a count at the bottom', async () => {
