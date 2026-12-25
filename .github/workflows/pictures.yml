@@ -28,3 +28,14 @@ jobs:
           name: pictures
           path: pictures
           retention-days: 3
+      # The trial, as it will be, and counting nothing: that address leads nowhere.
+      - run: npm run build
+        env:
+          VITE_COUNT: https://trial@counter.invalid
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trial
+          path: |
+            dist
+            !dist/engine/lowa
+          retention-days: 3
