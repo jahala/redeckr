@@ -17,10 +17,10 @@ The app is put together in one place, `src/ui/main.ts`. All state that changes l
 
 ## From a file to a PDF
 
-1. `src/core/load.ts` looks at the first bytes of a file to see what it is. It answers with a source, or with a reason a person can read. It never throws. A PDF that is encrypted and opens without a password goes through qpdf, which is passed in as a parameter like the converter below.
+1. `src/core/load.ts` looks at the first bytes of a file to see what it is. It answers with a source, or with a reason a person can read. It never throws. It opens a PDF with `src/core/open-pdf.ts`, as the export does later, so both find the same pages. A PDF that is encrypted and opens without a password goes through qpdf, which is passed in as a parameter like the converter below.
 2. An office file goes through a converter first. The converter is passed in as a parameter, so the core does not know that LibreOffice exists. For a spreadsheet, `src/core/spreadsheet.ts` first turns or scales a page that is too narrow for what will be printed ([wide sheets](findings/wide-sheets.md)).
 3. `src/core/assembly.ts` holds one list of pages. The order on screen, the order in the list and the order in the file are the same thing.
-4. `src/core/export.ts` walks that list. It copies PDF pages as they are and never draws them again. `src/core/copy-pages.ts` sees to it that a page brings nothing from the pages that were removed, and that links lead to the pages that stay. `src/core/outline.ts` takes over the bookmarks of those pages. Both ask `src/core/places.ts` where a link or a bookmark leads. An image gets a page of its own (`src/core/image-page.ts`): upright, one pixel to one point, and never larger than A4.
+4. `src/core/export.ts` walks that list. It copies PDF pages as they are and never draws them again. `src/core/copy-pages.ts` sees to it that a page brings nothing from the pages that were removed, and that links lead to the pages that stay. `src/core/outline.ts` takes over the bookmarks of those pages. Both ask `src/core/places.ts` where a link or a bookmark leads. Form fields whose drawing is missing or out of date are drawn before the copy (`src/core/draw-fields.ts`). An image gets a page of its own (`src/core/image-page.ts`): upright, one pixel to one point, and never larger than A4.
 
 ## What is downloaded, and when
 

@@ -1,4 +1,5 @@
 import type { PDFDict, PDFDocument, PDFObjectCopier, PDFPage, PDFPageLeaf, PDFRef } from 'pdf-lib'
+import { drawFields } from './draw-fields'
 import type { PdfLib } from './pdf-lib'
 import { placeFinder } from './places'
 
@@ -24,7 +25,8 @@ export async function copyPagesInto(
 ): Promise<PDFPage[]> {
   const pages = donor.getPages()
   const chosen = wanted.map((index) => pages[index] as PDFPage)
-  await drawBareFields(lib, donor, chosen)
+  const onThem = new Set(chosen.flatMap(annotationsOf).map((annotation) => donor.context.lookup(annotation)))
+  await drawFields(lib, donor, (widget) => onThem.has(widget.dict))
   linkToPages(lib, donor, pages, chosen)
   emptyTheRest(lib, donor, pages, new Set(chosen.map((page) => page.ref)))
 
@@ -83,26 +85,6 @@ function emptyTheRest(
     }
     donor.context.assign(page.ref, lib.PDFNull)
   }
-}
-
-/** Some programs store what was typed into a form and leave the drawing to the
- *  reader. The form itself does not travel with the pages, so a field like that
- *  would come out blank. Draw it first. */
-async function drawBareFields(lib: PdfLib, donor: PDFDocument, chosen: readonly PDFPage[]): Promise<void> {
-  if (!donor.catalog.has(lib.PDFName.of('AcroForm'))) return
-  const onThem = new Set(chosen.flatMap(annotationsOf).map((annotation) => donor.context.lookup(annotation)))
-  const form = donor.getForm()
-  const bare = form.getFields().filter((field) => field.needsAppearancesUpdate()
-    && field.acroField.getWidgets().some((widget) => onThem.has(widget.dict)))
-  for (const field of bare) {
-    try {
-      field.defaultUpdateAppearances(form.getDefaultFont())
-    } catch {
-      throw new Error(`The form field “${field.getName()}” holds text that cannot be drawn here.`
-        + ' Open the form in another program, print it to a PDF, and add that instead.')
-    }
-  }
-  await donor.flush()
 }
 
 function annotationsOf(page: PDFPage) {

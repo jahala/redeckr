@@ -24,6 +24,8 @@ How code is written, tested and shipped here. The test commands and their times 
 | Every part is connected to the page | `tests/app.spec.ts` |
 | Contrast, focus order, keyboard use, reflow, reduced motion | `tests/a11y.spec.ts` |
 | A removed page leaves nothing of itself in the file | `tests/removed-pages.spec.ts` |
+| What was typed into a form shows on the page, also when the file leaves the drawing to the reader | `tests/forms.spec.ts` |
+| A PDF that is written a little wrong, and that readers open, keeps all its pages | `tests/odd-files.spec.ts` |
 | Links lead to the same pages as before, however the file says which, and those to removed pages lead nowhere | `tests/links.spec.ts`, `tests/removed-pages.spec.ts` |
 | Bookmarks lead to the same pages as before, in the order of the pages, and those of removed pages are gone | `tests/bookmarks.spec.ts` |
 | Office files bring no bookmarks that the converter made up | `tests/import-pptx.spec.ts` |
