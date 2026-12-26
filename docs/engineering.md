@@ -17,6 +17,7 @@ How code is written, tested and shipped here. The test commands and their times 
 | A converter download that breaks at any file gives a message, and can be tried again | `tests/interrupted-download.spec.ts` |
 | Only the pinned engine and fonts are installed | `tests/fetch-engine.spec.ts` |
 | Text in scripts the engine lacks looks as Chromium draws it in the same font, also beside emoji and other scripts | `tests/letters-office.spec.ts`; which font for which text, `tests/letters.spec.ts` |
+| A PNG goes into the PDF as it is packed, no pixel changes, and every kind looks as it did | `tests/png.spec.ts`, `tests/matches-screen.spec.ts` |
 | A font is fetched only for a file that needs it, and once | `tests/cache.spec.ts` |
 | A new version replaces the old caches, and brings LibreOffice again only when that changed | `tests/update.spec.ts`, `tests/cache.spec.ts` |
 | Every part is connected to the page | `tests/app.spec.ts` |

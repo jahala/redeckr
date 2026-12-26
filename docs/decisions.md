@@ -113,3 +113,18 @@ The owner asked to look at other languages. Office files in Thai, Chinese, Japan
 - **Chinese characters take the shapes of the language around them.** Kana means Japanese and hangul means Korean. Otherwise the language that the file names decides, and without one they are the simplified Chinese ones.
 - **Emoji are in colour**, because a flag has no shape without it.
 - **One weight for each font.** Bold and slanted text is made from the regular one. A second weight would double the download.
+
+## 24. PNG pictures are not unpacked (2026-12-26)
+
+The audit found that a large PNG froze the page for 13 seconds at export. pdf-lib unpacks each picture to its pixels and packs it again. A PDF can hold the rows of a PNG as they are, so now they go in untouched. The audit had suggested a worker. That would have kept the same work and only moved it.
+
+Measured in Chromium on one laptop, with pictures of 6000 by 8000 pixels, before and after:
+
+| PNG | Longest freeze | Export | PDF |
+|---|---|---|---|
+| 42 MB, no transparency | 6.4 s, now 0.2 s | 6.8 s, now 0.9 s | 136 MB, now 42 MB |
+| 53 MB, transparent | 6.0 s, now 0.3 s | 7.2 s, now 9.3 s | 135 MB, now 34 MB |
+| 53 MB, could be transparent and is not | 5.1 s, now 0.3 s | 7.7 s, now 10.5 s | 135 MB, now 34 MB |
+
+- **Transparency costs time.** A PDF wants it as a picture of its own, so the rows are split and both halves are packed again. That takes somewhat longer than before, because the browser gets its turn every 30 ms.
+- **pdf-lib still reads the rare kinds**: interlaced pictures, those with transparency by colour, and those that stop half way.
