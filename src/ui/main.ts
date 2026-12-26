@@ -7,7 +7,7 @@ import {
   movePage,
   rotatePage,
 } from '../core/assembly'
-import { OFFICE_EXTENSIONS, officeFormatOf, type OfficeConverter } from '../core/office'
+import { OFFICE_EXTENSIONS, officeFormatOf, officeProgramOf, type OfficeConverter } from '../core/office'
 import type { Assembly, Loaded, LoadFailure, PageRef, Source } from '../core/types'
 import { convertOfficeToPdf } from '../engine/lazy'
 import { unlockPdf } from '../unlock/lazy'
@@ -27,6 +27,10 @@ let focusIndex = 0
 const waiting: File[] = []
 /** What is being read, or null. */
 let reading: Progress | null = null
+/** The question whether the converter may be downloaded, or null. */
+let asking: { readonly bytes: number; readonly about: File; readonly answer: (yes: boolean) => void } | null = null
+/** Whether somebody has said yes to that. It holds as long as the page is open. */
+let mayDownload = false
 /** The PDF that is being made, or null. */
 let exporting: Progress | null = null
 /** People send this file on, so it says what it is and not where it was made. */
@@ -62,16 +66,21 @@ const strip = document.getElementById('strip') as HTMLDivElement
 const busyBand = document.getElementById('busy') as HTMLDivElement
 const busyText = document.getElementById('busy-text') as HTMLElement
 const busyCount = document.getElementById('busy-count') as HTMLSpanElement
+const askBand = document.getElementById('ask') as HTMLDivElement
+const askText = askBand.querySelector('b') as HTMLElement
+const askYes = document.getElementById('ask-yes') as HTMLButtonElement
+const askNo = document.getElementById('ask-no') as HTMLButtonElement
 const heldHint = document.getElementById('held') as HTMLParagraphElement
 const grid = document.getElementById('page-grid') as HTMLOListElement
 const live = document.getElementById('live') as HTMLDivElement
 const status = document.getElementById('status') as HTMLSpanElement
 const about = document.getElementById('about') as HTMLParagraphElement
 
-type Phase = 'empty' | 'loading' | 'ready' | 'exporting'
+type Phase = 'empty' | 'loading' | 'asking' | 'ready' | 'exporting'
 
 function phase(): Phase {
   if (exporting !== null) return 'exporting'
+  if (asking !== null) return 'asking'
   if (reading !== null) return 'loading'
   return assembly.pages.length === 0 ? 'empty' : 'ready'
 }
@@ -162,16 +171,18 @@ function step(index: number, by: -1 | 1, control: string): void {
  *  then lets go of the focus. */
 let resting: 'adding' | 'export' | null = null
 
-/** Switch the three buttons on or off without losing the person's place. It is
+/** Switch the buttons on or off without losing the person's place. It is
  *  given back when the work is done, unless they have gone elsewhere by then. */
 function setButtons(current: Phase): void {
-  const busy = current === 'loading' || current === 'exporting'
+  const busy = current !== 'empty' && current !== 'ready'
   const focused = document.activeElement
-  const onButton = focused === startButton || focused === addButton || focused === exportButton
+  const onButton = focused === exportButton
+    || [startButton, addButton, askYes, askNo].some((button) => button === focused)
   if (busy && onButton) resting = focused === exportButton ? 'export' : 'adding'
   strip.hidden = busy
   addButton.disabled = busy
   exportButton.disabled = current !== 'ready'
+  if (current === 'asking' && resting !== null && (onButton || document.activeElement === document.body)) askYes.focus()
   if (busy || resting === null) return
   if (onButton || focused === document.body) (resting === 'export' ? exportButton : adder()).focus()
   resting = null
@@ -204,16 +215,23 @@ async function addFiles(files: readonly File[]): Promise<void> {
   if (files.length === 0) return
   waiting.push(...files)
   say(`Reading ${count(waiting.length, 'file')}`)
-  if (reading !== null) return
+  if (reading !== null) {
+    if (asking !== null) showQuestion()
+    return
+  }
 
   const failures: LoadFailure[] = []
+  const leftOut: File[] = []
   let added = 0
   let done = 0
   clearErrors()
   for (let file = waiting.shift(); file !== undefined; file = waiting.shift()) {
     done += 1
     const result = await readFile(file, done, done + waiting.length)
-    if (result.ok) {
+    if (result === 'left out') {
+      leftOut.push(file, ...waiting.filter(isOffice))
+      waiting.splice(0, waiting.length, ...waiting.filter((other) => !isOffice(other)))
+    } else if (result.ok) {
       assembly = addSource(assembly, result.value)
       added += result.value.pageCount
     } else {
@@ -221,10 +239,43 @@ async function addFiles(files: readonly File[]): Promise<void> {
     }
   }
   reading = null
+  if (added > 0) tell('files_added')
   const refused = `${count(failures.length, 'file')} ${failures.length === 1 ? 'was' : 'were'} not added`
   if (failures.length > 0) showErrors(refused, failures)
   render()
-  say(`${count(added, 'page')} added, ${assembly.pages.length} on the board.${failures.length > 0 ? ` ${refused}.` : ''}`)
+  const [first] = leftOut
+  say([
+    ...(added === 0 && first !== undefined && failures.length === 0 ? []
+      : [`${count(added, 'page')} added, ${assembly.pages.length} on the board.`]),
+    ...(failures.length > 0 ? [`${refused}.`] : []),
+    ...(first === undefined ? [] : [leftOut.length === 1 ? `${first.name} was left out.` : `${leftOut.length} files were left out.`]),
+  ].join(' '))
+}
+
+const isOffice = (file: File): boolean => officeProgramOf(file.name) !== null
+
+/** Ask whether the converter may be downloaded, for all the files that need it. */
+async function askToDownload(bytes: number, about: File): Promise<boolean> {
+  if (mayDownload) return true
+  mayDownload = await new Promise<boolean>((answer) => {
+    asking = { bytes, about, answer }
+    render()
+    say(`${askBand.querySelector('p')!.textContent} ${askYes.textContent}, or ${askNo.textContent.toLowerCase()}?`)
+    askBand.scrollIntoView({ block: 'nearest' })
+  })
+  asking = null
+  render()
+  return mayDownload
+}
+
+/** Write the question for the files that wait for the answer now. */
+function showQuestion(): void {
+  askBand.hidden = asking === null
+  if (asking === null) return
+  const files = [asking.about, ...waiting.filter(isOffice)]
+  const programs = new Set(files.map(({ name }) => officeProgramOf(name)))
+  askText.textContent = `${programs.size === 1 ? [...programs].join() : 'Office'} files need a converter of ${Math.round(asking.bytes / 1e6)} MB.`
+  askNo.textContent = files.length === 1 ? 'Leave this file out' : `Leave these ${files.length} files out`
 }
 
 /** The code that reads and writes PDFs comes when it is first needed: the page
@@ -237,8 +288,9 @@ async function part<T>(download: Promise<T>): Promise<T> {
   }
 }
 
-/** Read one file: the one at place `at` of `total`. */
-async function readFile(file: File, at: number, total: number): Promise<Loaded<Source>> {
+/** Read one file: the one at place `at` of `total`. It is left out when it needs
+ *  the converter and somebody does not want to download that. */
+async function readFile(file: File, at: number, total: number): Promise<Loaded<Source> | 'left out'> {
   const doing = (what: string): Progress => ({
     text: `${what} ${file.name}`,
     count: total === 1 ? '' : `${at} of ${total} files`,
@@ -261,7 +313,12 @@ async function readFile(file: File, at: number, total: number): Promise<Loaded<S
     const { loadSource } = await part(import('../core/load'))
     if (officeFormatOf(bytes, file.name) !== null) now(doing('Converting'))
     let told = false
-    const convert: OfficeConverter = (document, name) => convertOfficeToPdf(document, name, (arrived, all) => {
+    let leftOut = false
+    const may = async (all: number): Promise<boolean> => {
+      leftOut = !await askToDownload(all, file)
+      return !leftOut
+    }
+    const convert: OfficeConverter = (document, name) => convertOfficeToPdf(document, name, may, (arrived, all) => {
       if (arrived === all) {
         now(doing('Converting'))
         return
@@ -274,7 +331,8 @@ async function readFile(file: File, at: number, total: number): Promise<Loaded<S
         share: arrived / all,
       })
     })
-    return await loadSource(bytes, file.name, { convert, unlock: unlockPdf })
+    const loaded = await loadSource(bytes, file.name, { convert, unlock: unlockPdf })
+    return leftOut ? 'left out' : loaded
   } catch (error) {
     return refused(`could not be added. ${error instanceof Error ? error.message : String(error)}`)
   }
@@ -477,7 +535,8 @@ function render(): void {
   savedBand.hidden = current !== 'ready' || !isSaved()
   if (!savedBand.hidden) savedBand.textContent = `Saved as one PDF with ${count(pages.length, 'page')}.`
   const progress = exporting ?? reading
-  busyBand.hidden = progress === null
+  busyBand.hidden = progress === null || asking !== null
+  showQuestion()
   if (progress !== null) showProgress(progress)
   setButtons(current)
   const files = new Set(pages.map((page) => page.sourceId)).size
@@ -570,6 +629,9 @@ errorBox.querySelector('.dismiss')?.addEventListener('click', () => {
   adder().focus()
 })
 
+askYes.addEventListener('click', () => asking?.answer(true))
+askNo.addEventListener('click', () => asking?.answer(false))
+
 putBackButton.addEventListener('click', putBack)
 removedBar.querySelector('.dismiss')?.addEventListener('click', () => {
   removed = null
@@ -632,6 +694,7 @@ exportButton.addEventListener('click', () => {
       link.click()
       URL.revokeObjectURL(url)
       saved = pages
+      tell('pdf_saved')
       say(`Saved as ${FILE_NAME}, with ${count(pages.length, 'page')}.`)
     })
     .catch((error: unknown) => {
@@ -659,7 +722,7 @@ window.addEventListener('resize', fitPictures)
 render()
 
 loadFont()
-countVisit(about)
+const tell = countVisit(about)
 
 // Offline is a promise the app keeps by itself, after the first paint.
 registerServiceWorker(() => !begun && phase() === 'empty')

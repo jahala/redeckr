@@ -17,8 +17,8 @@ import {
 } from './app-harness'
 import { makePdf } from './helpers'
 
-const FIRST_PAINT_BUDGET = 45_000
-const FIRST_VISIT_BUDGET = 440_000
+const FIRST_PAINT_BUDGET = 47_000
+const FIRST_VISIT_BUDGET = 445_000
 
 let app: ServedApp
 
@@ -36,7 +36,7 @@ function shipped(): string {
   return `${app.bytes()} bytes:\n${app.served().map((file) => `  ${file.bytes}\t${file.path}`).join('\n')}`
 }
 
-it('paints the page for under 45 KB', async () => {
+it('paints the page for under 47 KB', async () => {
   // Without a service worker the server sees the page load and nothing else.
   const context = await app.browser.newContext({ serviceWorkers: 'block' })
   const page = await openApp(context, app.origin)
@@ -56,7 +56,7 @@ it('paints the page for under 45 KB', async () => {
   await context.close()
 })
 
-it('has everything it needs to work offline for under 440 KB', async () => {
+it('has everything it needs to work offline for under 445 KB', async () => {
   const context = await app.browser.newContext()
   await underServiceWorker(await openApp(context, app.origin))
   expect(app.served().map((file) => file.path)).toContain('/sw.js')

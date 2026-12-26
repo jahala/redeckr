@@ -1,6 +1,7 @@
-import type { PDFPage } from 'pdf-lib'
+import type { PDFPage, PDFRef } from 'pdf-lib'
 import { copyPagesInto } from './copy-pages'
 import { addImagePage, embedImage, type EmbeddedImage } from './image-page'
+import { readOutline, writeOutline, type Chapter } from './outline'
 import { pdfLib } from './pdf-lib'
 import type { Assembly, PageRef, Source } from './types'
 
@@ -34,7 +35,8 @@ function applyExtraRotation(
  *  PDF pages are copied as original page objects, never re-rendered
  *  (src/core/copy-pages.ts); images are embedded as they are and get a page
  *  each (src/core/image-page.ts). The sequence in `assembly.pages` is the file order —
- *  there is no other ordering anywhere.
+ *  there is no other ordering anywhere. The bookmarks the files came with
+ *  follow their pages (src/core/outline.ts).
  *
  *  `onProgress` is told how many pages have been taken over, after each file.
  *  The work goes on when it returns, so it can give a browser time to draw. */
@@ -50,6 +52,7 @@ export async function exportPdf(
   // page-at-a-time copying re-walks shared resources per page.
   const images = new Map<string, EmbeddedImage>()
   const copiesBySource = new Map<string, PDFPage[]>()
+  const outlines = new Map<string, { chapters: Chapter[]; places: Map<number, { position: number; ref: PDFRef }> }>()
   let done = 0
   for (const source of new Set(assembly.pages.map((ref) => sourceOf(assembly, ref)))) {
     const indices = assembly.pages
@@ -57,6 +60,7 @@ export async function exportPdf(
       .map((ref) => ref.pageIndex)
     if (source.kind === 'pdf') {
       const document = await PDFDocument.load(source.bytes)
+      outlines.set(source.id, { chapters: readOutline(lib, document), places: new Map() })
       copiesBySource.set(source.id, await copyPagesInto(lib, output, document, indices))
     } else {
       images.set(source.id, await embedImage(lib, output, source))
@@ -66,7 +70,7 @@ export async function exportPdf(
   }
 
   const cursors = new Map<string, number>()
-  for (const ref of assembly.pages) {
+  for (const [position, ref] of assembly.pages.entries()) {
     const image = images.get(ref.sourceId)
     if (image !== undefined) {
       applyExtraRotation(addImagePage(lib, output, image), ref, degrees)
@@ -77,7 +81,11 @@ export async function exportPdf(
     const copied = (copiesBySource.get(ref.sourceId) as PDFPage[])[cursor] as PDFPage
     applyExtraRotation(copied, ref, degrees)
     output.addPage(copied)
+    // A bookmark leads to the first of a page that is there twice.
+    const places = outlines.get(ref.sourceId)?.places
+    if (places?.has(ref.pageIndex) === false) places.set(ref.pageIndex, { position, ref: copied.ref })
   }
+  writeOutline(lib, output, [...outlines.values()])
 
   return output.save()
 }

@@ -159,7 +159,7 @@ ul, ol { padding: 0; list-style: none; }
   margin-right: calc(var(--side) + 1vw);
 }
 
-.strip, [data-screen='first'] .busy {
+.strip, [data-screen='first'] .busy, [data-screen='first'] .ask {
   grid-area: 2 / 1 / 3 / 3;
   align-self: center;
   z-index: 2;
@@ -178,6 +178,30 @@ ul, ol { padding: 0; list-style: none; }
 .strip .main:hover { background: var(--redeckr-bg); }
 .strip p { line-height: 1.4; }
 .strip p > * { display: block; }
+
+/* A question, in the band: on the first screen across the page, and on the
+   board above the pages. */
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  background: var(--redeckr-primary);
+  color: var(--redeckr-paper);
+  --focus: var(--redeckr-paper);
+}
+
+[data-screen='board'] .ask { max-width: 860px; margin-bottom: 28px; padding: 20px; border-radius: var(--redeckr-radius-button); }
+[data-screen='first'] .ask { justify-content: flex-start; font-size: var(--redeckr-text-lead); line-height: 1.35; }
+.ask p { text-wrap: balance; }
+.ask b { display: block; text-wrap: balance; }
+.ask div { display: flex; flex-wrap: wrap; gap: 12px; }
+.ask .main { background: var(--redeckr-paper); color: var(--redeckr-text); }
+.ask .main:hover { background: var(--redeckr-bg); }
+.ask .plain { box-shadow: inset 0 0 0 2px var(--redeckr-bar); }
+.ask .plain:hover { box-shadow: inset 0 0 0 2px var(--redeckr-paper); }
+[data-screen='first'] .ask button { font-size: var(--redeckr-text-body); }
 
 /* What it does, in three pictures. The papers are those of the pile. */
 .steps { padding: 44px var(--side) 56px; background: var(--redeckr-paper); }
@@ -404,12 +428,13 @@ ul, ol { padding: 0; list-style: none; }
   .steps li { display: grid; grid-template-columns: 280px minmax(0, 1fr); column-gap: 28px; }
   .steps svg { grid-row: 1 / 3; margin: 0; }
   .steps h3 { align-self: end; }
-  .strip, [data-screen='first'] .busy { grid-area: 3 / 1; justify-content: center; min-height: 0; padding: 16px var(--side); }
+  .strip, [data-screen='first'] .busy, [data-screen='first'] .ask { grid-area: 3 / 1; justify-content: center; min-height: 0; padding: 16px var(--side); }
   .strip { flex-direction: column; text-align: center; }
   .strip .main { width: min(360px, 100%); }
   #drop-hint { display: none; }
   [data-screen='first'] .busy { padding-bottom: 22px; font-size: var(--redeckr-text-body); }
   [data-screen='first'] .busy p { flex-wrap: wrap; justify-content: flex-start; }
+  [data-screen='first'] .ask { flex-direction: column; text-align: center; font-size: var(--redeckr-text-body); }
   .pile { grid-area: 2 / 1 / 5 / 2; height: 360px; margin: 26px auto 0; }
 }
 
@@ -418,7 +443,8 @@ ul, ol { padding: 0; list-style: none; }
   .steps svg { margin-bottom: 18px; }
   .foot nav { display: grid; grid-template-columns: auto auto; }
   [data-screen='board'] .top { flex-wrap: wrap; }
-  .act { width: 100%; }
+  .act, .ask div { width: 100%; }
+  .ask button { flex: 1; }
   .act button { flex: 1; }
   .grid { --gap: 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 28px; }
   .tile-label { --in: 8px; }

@@ -8,9 +8,14 @@
  *
  *  tests/lazy.spec.ts holds this contract to the wall: no engine bytes before
  *  an office file, engine bytes immediately after one. */
-import type { Progress } from './client'
+import type { MayDownload, Progress } from './client'
 
-export async function convertOfficeToPdf(bytes: Uint8Array, name: string, onProgress: Progress): Promise<Uint8Array> {
+export async function convertOfficeToPdf(
+  bytes: Uint8Array,
+  name: string,
+  mayDownload: MayDownload,
+  onProgress: Progress,
+): Promise<Uint8Array> {
   const { convertWithEngine } = await import('./client')
-  return convertWithEngine(bytes, name, onProgress)
+  return convertWithEngine(bytes, name, mayDownload, onProgress)
 }

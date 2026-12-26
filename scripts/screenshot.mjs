@@ -29,6 +29,8 @@ async function open(options) {
 /** @param {import('playwright').Page} page @param {string[]} files */
 async function add(page, files) {
   await page.setInputFiles('#file-input', files.map((name) => `${root}tests/${name}`))
+  await page.waitForFunction(() => document.body.dataset.phase !== 'loading', null, { timeout: 240_000 })
+  if (await page.isVisible('#ask-yes')) await page.click('#ask-yes')
   await page.waitForFunction(
     () => document.body.dataset.phase === 'ready' && document.querySelector('.thumb-box.pending') === null,
     null,

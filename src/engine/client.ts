@@ -78,6 +78,8 @@ const NO_MEMORY = 'this device has too little free memory for the office convert
 const STOPPED = 'it needs more than the converter can handle in a browser.'
   + ' Open it in the program it was made with, save it as a PDF, and add that.'
 
+const NOT_WANTED = 'the office converter was not downloaded.'
+
 const UNREADABLE = 'the converter could not read it. Open it in the program it was made with, save it as a PDF, and add that.'
 
 /** The office thread answers every job by id; see public/engine/office-thread.js. */
@@ -147,6 +149,9 @@ async function openFrame(): Promise<{ frame: HTMLIFrameElement; inside: EngineWi
 /** Called with how many bytes of the download have arrived, and of how many. */
 export type Progress = (arrived: number, all: number) => void
 
+/** Asked once before the engine is downloaded, with how many bytes that is. */
+export type MayDownload = (bytes: number) => Promise<boolean>
+
 /** Whether a worker can draw with WebGL. LibreOffice does so while it starts,
  *  and stops without it. A page may have it where a worker has not. */
 async function drawsInWorker(): Promise<boolean> {
@@ -206,6 +211,7 @@ function download(pieces: Pieces, fonts: readonly Font[], onProgress: Progress) 
     return readable.pipeThrough(new DecompressionStream('gzip'))
   }
   return {
+    all,
     letters: async (): Promise<Letters> => Promise.all(fonts.map(async ({ name }) => {
       const bytes = new Uint8Array(await (await ask(`fonts/${name}`)).arrayBuffer())
       count(bytes.length)
@@ -240,13 +246,19 @@ function hearEveryError(inside: EngineWindow, stop: (cause: unknown) => void): v
 }
 
 /** Start a LibreOffice that has these fonts, in the place of the one before. */
-async function boot({ pieces }: Installed, fonts: readonly Font[], onProgress: Progress): Promise<Engine> {
+async function boot(
+  { pieces }: Installed,
+  fonts: readonly Font[],
+  mayDownload: MayDownload,
+  onProgress: Progress,
+): Promise<Engine> {
   // What was fetched before comes from the cache, in no time worth reporting.
   // The last piece of the program is the last thing to arrive. A font by itself
   // is small, and arrives while the page says that it is converting.
   const last = `${ENGINE}lowa/soffice.wasm.${pieces['soffice.wasm']?.length}`
   const kept = program !== null || await caches.match(last) !== undefined
   const files = download(pieces, fonts, kept ? () => {} : onProgress)
+  if (!kept && !await mayDownload(files.all)) throw new Error(NOT_WANTED)
   const letters = await files.letters().catch((error: unknown) => { throw new Error(NOT_DOWNLOADED, { cause: error }) })
   // Two would need twice the memory.
   current?.remove()
@@ -378,18 +390,19 @@ async function store<Kind extends 'pdf' | 'open'>(
 /**
  * Convert one office document to PDF inside the tab, with the fonts that it
  * needs and no others, so that a file always comes out the same, whatever was
- * converted before it. `onProgress` hears of the engine's own download, when
- * there is one.
+ * converted before it. When the engine has to be downloaded, `mayDownload` is
+ * asked first, and `onProgress` hears how far it has come.
  */
 export async function convertWithEngine(
   bytes: Uint8Array,
   name: string,
+  mayDownload: MayDownload,
   onProgress: Progress,
 ): Promise<Uint8Array> {
   installed ??= await look()
   const { covers, fonts } = installed
   const having = async (wanted: readonly Font[]): Promise<Engine> => {
-    if (current?.fonts !== namesOf(wanted)) current = await boot(installed as Installed, wanted, onProgress)
+    if (current?.fonts !== namesOf(wanted)) current = await boot(installed as Installed, wanted, mayDownload, onProgress)
     return current as Engine
   }
   const dot = name.lastIndexOf('.')

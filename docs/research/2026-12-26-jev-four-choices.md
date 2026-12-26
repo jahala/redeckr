@@ -1,6 +1,6 @@
 # Four open choices, judged with Jev (2026-12-26)
 
-**Status:** the owner did not know and asked for a second look and for Jev. These are recommendations. Nothing here is built.
+**Status:** the owner did not know and asked for a second look and for Jev. They said "go" to all four on 2026-12-26, and [decision 25](../decisions.md) says what was built.
 
 **Mode:** planned changes against today, in words only. **Pass mark, set before the run:** first pick in both wordings, 0.2 ahead of the next, for most people asked, and no more than 0.3 "worse than today" for anyone.
 
