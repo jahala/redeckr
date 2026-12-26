@@ -36,6 +36,8 @@ npm run test:browser   # PDFs and images
 npm run test:engine    # office files, with the real converter
 ```
 
+When an office file needs a font that the converter lacks, the page asks its own site for that font. The site can then tell that somebody converted a file with, say, Thai in it. It learns nothing else about the file.
+
 The recorder is [tests/wiretap.ts](tests/wiretap.ts). It does not watch DNS lookups or WebRTC.
 
 ## What it costs to load
@@ -45,15 +47,16 @@ The recorder is [tests/wiretap.ts](tests/wiretap.ts). It does not watch DNS look
 | The page, ready to use, before its font | under 45 KB | `tests/first-paint.spec.ts` |
 | The whole first visit, with all it needs to work offline | under 440 KB | `tests/first-paint.spec.ts` |
 | The converter, when the first office file is added | 83 MB, and 262 MB once unpacked | `scripts/engine-pin.json` |
+| A font for a script the converter has no letters for, when a file needs it | 30 KB to 11 MB | `scripts/engine-pin.json` |
 
-The converter is downloaded once. The browser keeps it, and later files are converted with the network off (`tests/cache.spec.ts`).
+The converter is downloaded once. The browser keeps it, and later files are converted with the network off (`tests/cache.spec.ts`). The fonts are kept too, and the first file that needs one needs the network.
 
 ## Known limits
 
 - **Very large office files are refused.** The converter can use 2 GB of memory, or 1 GB on a device that will not give more. What counts is the size of the pictures once unpacked: a deck of 40 phone photos fits, and one of a hundred may not. The page then says so, and goes on working (`tests/oom.spec.ts`).
-- **Some scripts are not drawn.** The converter has no letters for Chinese, Japanese, Korean, Thai or emoji. In an office file they come out as empty boxes, and the page does not warn you. PDFs are not affected.
+- **Other scripts get a font of ours.** Chinese, Japanese, Korean, Thai, Khmer, Burmese, Tibetan, Amharic, the scripts of India and emoji are drawn in fonts of the [Noto](https://fonts.google.com/noto) project, whatever font the file names. The letters are right and their style may differ. Rare scripts, such as Cherokee and Mongolian, still come out as empty boxes, and the page does not warn you. PDFs are not affected.
 - **Bookmarks and form fields stay behind.** What was typed into a form is kept as text on the page. A digital signature is no longer valid after any merge.
-- **The conversion has not been judged by eye.** Tests hold that the text and the pages survive for ten small Word, Excel and PowerPoint documents, and that OpenDocument and RTF files open. The older `.doc`, `.xls` and `.ppt` formats are accepted, and no test covers them. Whether the result looks right is for you to check before you send it.
+- **The conversion has not been judged by eye.** Tests hold that the text and the pages survive for ten small Word, Excel and PowerPoint documents, and that OpenDocument and RTF files open. The older `.doc`, `.xls` and `.ppt` formats are accepted, and tested only with small files that LibreOffice wrote. Whether the result looks right is for you to check before you send it.
 - **Chromium is tested most.** In Firefox and WebKit, which Safari is made of, the tests merge, convert and export (`tests/other-browsers.spec.ts`). Real phones and Safari itself have not been tried.
 - **A PDF that asks for a password is refused.** Unlock it first. One that opens without a password is accepted, also when it asks programs not to change it.
 - **Pages move whole.** You cannot edit what is on them.

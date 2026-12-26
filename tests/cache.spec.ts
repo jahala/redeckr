@@ -13,16 +13,21 @@ import { afterAll, beforeAll, expect, it } from 'vitest'
 import type { Response } from 'playwright'
 import {
   addFiles,
+  buildApp,
   corpusFile,
+  droppedFile,
   isEngineAsset,
+  nextVersion,
   openApp,
   refusals,
   startApp,
+  takeOver,
   tileCount,
   underServiceWorker,
   visitApp,
   type ServedApp,
 } from './app-harness'
+import { docx } from './word-files'
 
 let app: ServedApp
 
@@ -32,6 +37,46 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app?.stop()
+})
+
+/** What the page gets from the service worker is not asked for here. */
+const askedFor = (part: string): string[] => app.served().map(({ path }) => path).filter((path) => path.startsWith(part))
+
+it('fetches a font for the file that needs it, once, and only that one', async () => {
+  const page = await openApp(await app.browser.newContext(), app.origin)
+  await underServiceWorker(page)
+  app.forget()
+  await addFiles(page, [await corpusFile('memo.docx')])
+  expect(askedFor('/engine/fonts/'), 'an English file').toEqual([])
+
+  const thai = droppedFile('thai.docx', docx(['ภาษาไทย']))
+  await addFiles(page, [thai, await corpusFile('memo.docx'), thai])
+  expect(await refusals(page)).toEqual([])
+  expect(askedFor('/engine/fonts/')).toEqual(['/engine/fonts/NotoSansThai-Regular.ttf'])
+  await page.context().close()
+})
+
+it('does not fetch LibreOffice again when only our own part of the converter is new', async () => {
+  const context = await app.browser.newContext()
+  const first = await openApp(context, app.origin)
+  await underServiceWorker(first)
+  await addFiles(first, [await corpusFile('memo.docx')])
+
+  const built = await buildApp()
+  const worker = Buffer.from(built.get('/sw.js') ?? []).toString()
+  const next = worker.replace(/(engine:["'`])\w+/, '$1next')
+  expect(next).not.toBe(worker)
+  app.deploy(new Map([...built, ['/sw.js', Buffer.from(next)]]))
+  await takeOver(first, await nextVersion(first))
+
+  const second = await openApp(context, app.origin)
+  app.forget()
+  await addFiles(second, [await corpusFile('memo.docx')])
+  expect(await refusals(second)).toEqual([])
+  expect(askedFor('/engine/office-thread.js'), 'ours').toHaveLength(1)
+  expect(askedFor('/engine/lowa/'), 'the 83 MB').toEqual([])
+  app.deploy(built)
+  await context.close()
 })
 
 it('converts on a second visit with the network gone — the engine is cached', async () => {

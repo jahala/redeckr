@@ -51,15 +51,17 @@ function serviceWorker(): Plugin {
         if (page?.type !== 'asset') this.error('the build has no index.html to version')
         // Every name but the page's own carries a hash of its content.
         const names = Object.keys(bundle).sort()
+        const installed = existsSync(new URL('public/engine/engine.json', import.meta.url)) ? read('public/engine/engine.json') : ''
         const versions = {
           app: versionOf([String(page.source), ...names.filter((name) => !name.startsWith('lazy/'))]),
           lazy: versionOf(names.filter((name) => name.startsWith('lazy/'))),
+          // The sizes of the pieces too: those of two builds must not be mixed.
+          libreoffice: versionOf([enginePin.version, JSON.stringify(installed === '' ? null : JSON.parse(installed).pieces)]),
           engine: versionOf([
-            enginePin.version,
             read('node_modules/zetajs/package.json'),
             read('public/engine/office-thread.js'),
-            // The sizes of the pieces: those of two builds must not be mixed.
-            existsSync(new URL('public/engine/engine.json', import.meta.url)) ? read('public/engine/engine.json') : '',
+            JSON.stringify(enginePin.fonts),
+            installed,
           ]),
         }
         const worker = minifySync('sw.js', `const VERSIONS = ${JSON.stringify(versions)}\n${read('src/sw.js')}`)

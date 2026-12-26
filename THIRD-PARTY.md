@@ -12,6 +12,7 @@ What this project uses, under which licence, and where that was read. All of it 
 | [zetajs](https://github.com/allotropia/zetajs) | 1.2.0 | [MIT](https://github.com/allotropia/zetajs/blob/main/LICENSE) | npm, copied to `public/engine/zeta/` |
 | [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk), cut down to 118 letters | 2023 | [OFL-1.1](https://github.com/schibsted/schibsted-grotesk/blob/main/OFL.txt) | `src/ui/SchibstedGrotesk-s.woff2` |
 | LibreOffice, built for WebAssembly by allotropia | 24.2.8.0 | [MPL-2.0](https://www.libreoffice.org/about-us/licenses/) | downloaded to `public/engine/lowa/` |
+| 21 [Noto fonts](https://github.com/notofonts), for scripts, symbols and emoji, listed in `scripts/engine-pin.json` | pinned by commit | [OFL-1.1](licences/OFL-1.1.txt), as each font file says itself | downloaded to `public/engine/fonts/`, unchanged |
 
 The qpdf build holds libjpeg-turbo (IJG and BSD-3-Clause) and zlib (Zlib). pdf-lib brings in `@pdf-lib/standard-fonts` and `@pdf-lib/upng` (MIT), `pako` (MIT and Zlib) and `tslib` (0BSD).
 

@@ -15,8 +15,10 @@ How code is written, tested and shipped here. The test commands and their times 
 | A missing or half-installed engine gives a message that says what to do | `tests/provisioning.spec.ts` |
 | A document that is too large gives a message, and the next one converts | `tests/oom.spec.ts` |
 | A converter download that breaks at any file gives a message, and can be tried again | `tests/interrupted-download.spec.ts` |
-| Only the pinned engine is installed | `tests/fetch-engine.spec.ts` |
-| A new version replaces the old caches | `tests/update.spec.ts` |
+| Only the pinned engine and fonts are installed | `tests/fetch-engine.spec.ts` |
+| Text in scripts the engine lacks looks as Chromium draws it in the same font, also beside emoji and other scripts | `tests/letters-office.spec.ts`; which font for which text, `tests/letters.spec.ts` |
+| A font is fetched only for a file that needs it, and once | `tests/cache.spec.ts` |
+| A new version replaces the old caches, and brings LibreOffice again only when that changed | `tests/update.spec.ts`, `tests/cache.spec.ts` |
 | Every part is connected to the page | `tests/app.spec.ts` |
 | Contrast, focus order, keyboard use, reflow, reduced motion | `tests/a11y.spec.ts` |
 | A removed page leaves nothing of itself in the file | `tests/removed-pages.spec.ts` |
@@ -40,7 +42,7 @@ How code is written, tested and shipped here. The test commands and their times 
 | A browser that cannot run the converter is told so before the download | `tests/no-webgl.spec.ts` |
 | Docs name only paths that exist, and AGENTS.md stays under 150 lines | `tests/repo.spec.ts` |
 | No path from anyone's own computer, no engine file and no key is committed | `tests/repo.spec.ts` |
-| Types are right in the app, the tests, the scripts and the workers; no promise is left unawaited | `npm run check` |
+| Types are right in the app, the tests, the scripts and the workers; no promise is left unawaited | `npm run check`; `tests/repo.spec.ts` for a script hidden from it |
 | No mocks, stubs, TODOs, fallbacks or compatibility shims | nothing yet; read for it in review |
 | Every behaviour starts as a failing test | nothing yet; read for it in review |
 
@@ -79,6 +81,8 @@ These are usual foundations that a static page with no accounts, no money and no
 2. Move `public/engine/lowa/` to the trash. Run `npm run engine`, then `npm run test:engine`. The memory limit is raised by looking for how the engine asks for memory (`src/engine/memory.ts`); a build that asks another way fails there.
 3. Run `node scripts/fidelity-render.mjs` and compare the pictures in `docs/findings/fidelity/` with the [rubric](fidelity-rubric.md).
 4. Check [THIRD-PARTY.md](../THIRD-PARTY.md) against the new build.
+
+To add a font, put its address at a fixed version, its size and its hash under `fonts` in `scripts/engine-pin.json`, and run `npm run engine`. Everything else follows from what the font can draw. A font for one script goes before those for many, because the first that has a letter gets it.
 
 ## Hosting
 

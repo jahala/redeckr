@@ -33,14 +33,14 @@ What holds each one is in the table in [docs/engineering.md](docs/engineering.md
 
 ## Test strategy
 
-Times are from a laptop under heavy load, 2026-12-25.
+Times are from a laptop in use, 2026-12-26.
 
 | When | Command | What it runs | Time |
 |---|---|---|---|
 | While working | `npm test` | quick: the core and the rules of the repository, in Node | 2 s |
 | Before each commit | `npm run check` | types and lint, for the app, tests, scripts and workers | 2 s |
 | Before a pull request | `npm run test:browser` | the built app in Chromium, without the engine | 7 s |
-| When conversion, the engine or `src/sw.js` changed, and before a merge | `npm run test:engine` | the same with the real engine | 38 s |
+| When conversion, the engine or `src/sw.js` changed, and before a merge | `npm run test:engine` | the same with the real engine | 76 s |
 
 `npm run test:all` runs all three tiers. `npx vitest run tests/app.spec.ts` runs one file. CI runs all of it on every push to `master` and every pull request. The converter in WebKit runs only for a pull request that touches the app or the engine, on a Mac. Which file is in which tier is in `vitest.config.ts`. There is no cache of built fixtures: building the app takes under a second.
 

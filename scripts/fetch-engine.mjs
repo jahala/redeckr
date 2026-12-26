@@ -11,8 +11,14 @@
 // compressed and cut into pieces: soffice.wasm.1, soffice.wasm.2 and so on. The
 // app puts them together again (src/engine/client.ts). That makes 83 MB.
 //
-// engine.json holds the version and the sizes of the pieces, and is written last. The app looks for it before it starts the
-// engine, so an interrupted download reads as "not installed".
+// The engine has no letters for Thai, Chinese, emoji and many more. The fonts for
+// those come from the Noto project, pinned in the same way. The app gives the
+// engine the ones that a document needs (src/core/letters.ts).
+//
+// engine.json holds the version, the sizes of the pieces, and which characters
+// the engine and each font can draw. It is written last. The app looks for it
+// before it starts the engine, so an interrupted download reads as "not
+// installed".
 //
 // Run: node scripts/fetch-engine.mjs   (files already in place are kept)
 import { createHash } from 'node:crypto'
@@ -24,12 +30,14 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { gunzip, gzip } from 'node:zlib'
 import pin from './engine-pin.json' with { type: 'json' }
+import { coverageOf } from './font-coverage.mjs'
 
 /**
  * @typedef {object} EnginePin
  * @property {string} version
  * @property {string} source the address the files are under
  * @property {{ name: string, bytes: number, sha256: string }[]} files
+ * @property {{ name: string, family: string, role?: string, bytes: number, sha256: string, source: string }[]} fonts
  */
 
 /** The largest file to serve, in bytes. Cloudflare's static hosting takes 25 MiB. */
@@ -57,6 +65,25 @@ async function piecesOf(folder, name) {
  *  @param {string} folder @param {string} name @returns {Promise<Buffer>} */
 export async function unpacked(folder, name) {
   return promisify(gunzip)(Buffer.concat(await piecesOf(folder, name)))
+}
+
+/** What the engine can draw with the fonts inside it. They are in the archive
+ *  soffice.data, and the metadata says where.
+ *  @param {string} lowa */
+async function ownCoverage(lowa) {
+  /** @type {{ files: { filename: string, start: number, end: number }[] }} */
+  const { files } = JSON.parse(await readFile(join(lowa, 'soffice.data.js.metadata'), 'utf8'))
+  const data = await unpacked(lowa, 'soffice.data')
+  return coverageOf(...files
+    .filter(({ filename }) => /\/fonts\/.*\.(?:ttf|otf)$/.test(filename))
+    .map(({ start, end }) => data.subarray(start, end)))
+}
+
+/** The build would copy anything else in there onto the site.
+ *  @param {string} folder @param {Set<string>} belongs */
+async function refuseStrays(folder, belongs) {
+  const strays = (await readdir(folder)).filter((name) => !belongs.has(name))
+  if (strays.length > 0) throw new Error(`Not part of this engine, move them away: ${strays.join(', ')} in ${folder}`)
 }
 
 /** @param {string} path */
@@ -98,7 +125,9 @@ export async function installEngine(wanted, engineDir, runtimeDir, say, largest 
   const manifest = join(engineDir, 'engine.json')
   const unfinished = join(engineDir, 'engine.unfinished.json')
   const lowa = join(engineDir, 'lowa')
+  const letters = join(engineDir, 'fonts')
   await mkdir(lowa, { recursive: true })
+  await mkdir(letters, { recursive: true })
   await mkdir(join(engineDir, 'zeta'), { recursive: true })
   if (existsSync(manifest)) await rename(manifest, unfinished)
 
@@ -126,11 +155,23 @@ export async function installEngine(wanted, engineDir, runtimeDir, say, largest 
     for (const own of pieces[name]?.map((_, index) => `${name}.${index + 1}`) ?? [name]) belongs.add(own)
   }
 
-  // The build would copy anything else in there onto the site.
-  const strays = (await readdir(lowa)).filter((name) => !belongs.has(name))
-  if (strays.length > 0) throw new Error(`Not part of this engine, move them away: ${strays.join(', ')} in ${lowa}`)
+  await refuseStrays(lowa, belongs)
 
-  await writeFile(unfinished, `${JSON.stringify({ version: wanted.version, pieces })}\n`)
+  const fonts = []
+  for (const { source, sha256: expected, ...font } of wanted.fonts) {
+    const target = join(letters, font.name)
+    if (existsSync(target) && await sha256(target) === expected) {
+      say(`${font.name}: in place`)
+    } else {
+      say(`${font.name}: downloading, ${(font.bytes / 1e6).toFixed(1)} MB`)
+      await download(source, target, expected, (partial) => rename(partial, target))
+    }
+    fonts.push({ ...font, covers: coverageOf(await readFile(target)) })
+  }
+  await refuseStrays(letters, new Set(wanted.fonts.map(({ name }) => name)))
+
+  const covers = await ownCoverage(lowa)
+  await writeFile(unfinished, `${JSON.stringify({ version: wanted.version, pieces, covers, fonts })}\n`)
   await rename(unfinished, manifest)
   say(`engine ${wanted.version} is ready`)
 }

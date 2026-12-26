@@ -9,8 +9,10 @@ import {
   addFiles,
   buildApp,
   droppedFile,
+  nextVersion,
   openApp,
   startApp,
+  takeOver,
   tileCount,
   underServiceWorker,
   type ServedApp,
@@ -51,29 +53,9 @@ it('replaces the app, keeps what did not change, and still works offline', async
     transform: (code, id) => (id.endsWith('src/ui/main.ts') ? `${code}\ndocument.title = 'next'\n` : undefined),
   }]))
   // The new worker waits for as long as a tab still runs the old version.
-  const nextWorker = context.waitForEvent('serviceworker')
-  await first.evaluate(async () => {
-    const registration = await navigator.serviceWorker.getRegistration()
-    const installed = new Promise<void>((resolve) => {
-      registration?.addEventListener('updatefound', () => {
-        const worker = registration.installing
-        worker?.addEventListener('statechange', () => { if (worker.state === 'installed') resolve() })
-      })
-    })
-    await registration?.update()
-    await installed
-  })
+  const next = await nextVersion(first)
   expect(Object.keys(await kept(first)), 'the old version is still in use').toHaveLength(3)
-  await first.close()
-  // It says it is activated once it has cleaned up.
-  await (await nextWorker).evaluate(async () => {
-    const { serviceWorker } = globalThis as unknown as { serviceWorker: ServiceWorker }
-    await new Promise<void>((resolve) => {
-      const check = (): void => { if (serviceWorker.state === 'activated') resolve() }
-      serviceWorker.addEventListener('statechange', check)
-      check()
-    })
-  })
+  await takeOver(first, next)
 
   const second = await openApp(context, app.origin)
   const after = await kept(second)

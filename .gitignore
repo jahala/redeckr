@@ -7,8 +7,9 @@ node_modules/
 
 dist/
 
-# Engine artifacts: downloaded (lowa) or copied from node_modules (zeta).
-# scripts/fetch-engine.mjs puts both in place.
+# Engine artifacts: downloaded (lowa, fonts) or copied from node_modules (zeta).
+# scripts/fetch-engine.mjs puts them in place.
 public/engine/lowa/
+public/engine/fonts/
 public/engine/zeta/
 public/engine/engine*.json

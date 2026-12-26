@@ -20,7 +20,7 @@ it('converts an office file, and another with the network off', async () => {
   await addFiles(page, [await corpusFile('memo.docx')])
   expect(await refusals(page)).toEqual([])
   expect(await tileCount(page)).toBe(2)
-  await page.waitForFunction(async () => await caches.match(new URL('engine/lowa/soffice.wasm.3', location.href)) !== undefined)
+  await expect.poll(() => page.evaluate(async () => await caches.match(new URL('engine/lowa/soffice.wasm.3', location.href)) !== undefined), { timeout: 60_000 }).toBe(true)
   await app.goDark()
   // The board is not exported, so the page asks before it is left.
   page.on('dialog', (dialog) => { void dialog.accept() })

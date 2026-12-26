@@ -28,14 +28,15 @@ The engine must never tax someone who only merges PDFs. Three promises, each a t
 
 ## Tests
 - [x] (code) the app converts all ten corpus files, Word, Excel and PowerPoint, to PDF in the browser · tests/convert.spec.ts @02d6bb9d70fcc6 · by cli
-- [x] (code) first paint of the app ships under 500 KB — no engine bytes until an office file arrives · tests/first-paint.spec.ts @09bfa07e9f2eb9 · by cli
-- [x] (code) second visit converts with the network disabled — the engine is cached · tests/cache.spec.ts @8545f869122ec4 · by cli
+- [x] (code) first paint of the app ships under 500 KB — no engine bytes until an office file arrives · tests/first-paint.spec.ts @09bfa0730c519e · by cli
+- [x] (code) second visit converts with the network disabled — the engine is cached · tests/cache.spec.ts @8545f862ac662c · by cli
 - [ ] (agent) fidelity: converted output preserves layout on at least 8 of the 10-file corpus, judged against the rubric
 - [ ] (human) license posture (MPL-2.0 engine, AGPL-3.0 alternative) reviewed and approved for how this ships
 - [x] (code) a fresh clone's first office-file drop either self-provisions the engine or fails with a message naming `node scripts/fetch-engine.mjs` — never a raw module path (the first thing a new person meets) · tests/provisioning.spec.ts @1b8f37d105e89c · by cli
-- [x] (code) an office file that needs more memory than the converter has is refused in words, and the next file still converts; a deck of photos that needs more than 1 GB converts · tests/oom.spec.ts @a2fc91cbb5c538 · by cli
+- [x] (code) an office file that needs more memory than the converter has is refused in words, and the next file still converts; a deck of photos that needs more than 1 GB converts · tests/oom.spec.ts @a2fc91c9e26ee1 · by cli
 - [ ] (code) the corpus carries a real-world tier — multi-MB, photo-heavy — so the ceiling is exercised by the verifier forever (the toy-fixture lesson) · tests/corpus-real.spec.ts
-- [x] (code) a connection that breaks while the engine is being downloaded gives a message, and the next file can try again · tests/interrupted-download.spec.ts @e218820645decf · by cli
+- [x] (code) a connection that breaks while the engine is being downloaded gives a message, and the next file can try again · tests/interrupted-download.spec.ts @e218820f9edbe1 · by cli
+- [x] (code) an office file in a script the engine has no letters for, or with emoji, comes out with the same ink as Chromium puts down in the same font · tests/letters-office.spec.ts @1cc5454e5f9984 · by cli
 
 ## For #the-assembler
 
@@ -49,5 +50,6 @@ The engine must never tax someone who only merges PDFs. Three promises, each a t
 - 2026-07-02 demoted the light tier (mammoth / SheetJS print pipelines) to fallback — considered only if both engines fail the spike
 - 2026-12-25 fixed: a broken download is refused in words, whichever file it hits, and the next file tries again. The app fetches the engine's large files itself, and LibreOffice runs in a frame that is thrown away when it stops (docs/decisions.md 13)
 - 2026-12-25 the check on large documents no longer asks for a size limit beforehand: a 5 MB deck can need more memory than one of 129 MB, so any limit refuses files that work. The engine now gets 2 GB (docs/decisions.md 13 and 14)
+- 2026-12-26 leaving missing letters to LibreOffice's own search for a font lost signs in Khmer and Burmese, dropped words beside emoji and printed scripts on top of each other. A round trip through OpenDocument with the fonts named was dropped for naming them in the open document (docs/decisions.md 23)
 </script>
 <script src="loop.js"></script>

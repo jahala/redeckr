@@ -44,7 +44,9 @@ jobs:
       # the pin or the script changes. The script checks every file's hash either way.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: public/engine/lowa
+          path: |
+            public/engine/lowa
+            public/engine/fonts
           key: engine-${{ hashFiles('scripts/engine-pin.json', 'scripts/fetch-engine.mjs') }}
       - run: npm run engine
       # On a virtual screen, which Firefox needs (tests/other-browsers.spec.ts).
@@ -68,7 +70,9 @@ jobs:
       - run: npm ci
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: public/engine/lowa
+          path: |
+            public/engine/lowa
+            public/engine/fonts
           key: engine-${{ hashFiles('scripts/engine-pin.json', 'scripts/fetch-engine.mjs') }}
       - run: npm run engine
       # Only here: no other build counts visits (docs/engineering.md).

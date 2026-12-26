@@ -5,7 +5,7 @@
  *   and
  *   anything huge is downloaded exactly once, ever.
  *
- * The build ships in three tiers and this is where they are told apart:
+ * The build ships in tiers and this is where they are told apart:
  *
  *   /assets/  the app itself — the document, its scripts and stylesheet, and
  *             pdf-lib, which is what reads a dropped file and writes the pack.
@@ -16,7 +16,10 @@
  *             and nothing else, and qpdf, which opens protected PDFs. A page
  *             whose picture has not arrived still merges, reorders, rotates and
  *             exports.
- *   /engine/  83 MB of LibreOffice, on the same terms.
+ *   /engine/lowa/  83 MB of LibreOffice, on the same terms.
+ *   /engine/       what goes with it: our own part of the converter, and fonts
+ *             for the documents that need them. Kept apart, so that a change to
+ *             these does not bring the 83 MB again.
  *
  * The files in /lazy/ carry a hash in their names and the engine's do not
  * change within a version, so both are answered from the cache and never asked
@@ -24,7 +27,7 @@
  * fresh; the cache is its parachute.
  *
  * What is kept, and for how long: each tier has one cache, named after the
- * version of what is in it. The build works the three versions out from the
+ * version of what is in it. The build works the versions out from the
  * files themselves and writes them in as VERSIONS (vite.config.ts), so a change
  * to a tier makes a new worker. When the last tab on the old version closes,
  * the new worker takes over and deletes every cache that is not its own.
@@ -34,20 +37,25 @@
  * them, cannot send any. So this worker puts them on every answer it gives.
  */
 
+/** What this file runs in. The type checker takes it for any kind of worker. */
+const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self))
+
 /** The address of the app: the root of a site, or a folder of it. Everything here
  *  is worked out from where this file is. */
-const HOME = new URL('./', self.location.href).href
+const HOME = new URL('./', worker.location.href).href
 
 const APP_CACHE = `redeckr-app-${VERSIONS.app}`
 const LAZY_CACHE = `redeckr-lazy-${VERSIONS.lazy}`
+const LIBREOFFICE_CACHE = `redeckr-libreoffice-${VERSIONS.libreoffice}`
 const ENGINE_CACHE = `redeckr-engine-${VERSIONS.engine}`
-const OURS = new Set([APP_CACHE, LAZY_CACHE, ENGINE_CACHE])
+const OURS = new Set([APP_CACHE, LAZY_CACHE, LIBREOFFICE_CACHE, ENGINE_CACHE])
 
 /** The cache a huge file belongs in, or null for the app's own small ones.
  *  Huge files are fetched once, when something needs them, and then kept.
  *  @param {URL} url */
 function onDemandCache(url) {
   if (url.href.startsWith(`${HOME}lazy/`)) return LAZY_CACHE
+  if (url.href.startsWith(`${HOME}engine/lowa/`)) return LIBREOFFICE_CACHE
   if (url.href.startsWith(`${HOME}engine/`)) return ENGINE_CACHE
   return null
 }
@@ -89,9 +97,9 @@ function codeUrlsIn(text, base) {
     } catch {
       continue // a string that merely looks like a path
     }
-    if (url.origin !== self.location.origin || onDemandCache(url) !== null) continue
+    if (url.origin !== worker.location.origin || onDemandCache(url) !== null) continue
     url.hash = ''
-    if (url.href === self.location.href) continue
+    if (url.href === worker.location.href) continue
     urls.add(url.href)
   }
   return urls
@@ -156,17 +164,17 @@ function isOld(name) {
   return name.startsWith('redeckr-') && !OURS.has(name)
 }
 
-self.addEventListener('install', (event) => {
+worker.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     await cacheShell(await caches.open(APP_CACHE))
   })())
 })
 
-self.addEventListener('activate', (event) => {
+worker.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys()
     await Promise.all(names.filter(isOld).map((name) => caches.delete(name)))
-    await self.clients.claim()
+    await worker.clients.claim()
   })())
 })
 
@@ -222,11 +230,11 @@ function isolating(response) {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
 }
 
-self.addEventListener('fetch', (event) => {
+worker.addEventListener('fetch', (event) => {
   const request = event.request
   if (request.method !== 'GET') return
   const url = new URL(request.url)
-  if (url.origin !== self.location.origin) return
+  if (url.origin !== worker.location.origin) return
 
   const cacheName = onDemandCache(url)
   const answer = cacheName === null ? fromNetworkFirst(request, APP_CACHE) : fromCacheFirst(event, cacheName)

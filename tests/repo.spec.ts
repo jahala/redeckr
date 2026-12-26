@@ -27,7 +27,7 @@ function missingPaths(doc: string, text: string): string[] {
     .map(([, target = '']) => target)
     .filter((target) => !existsSync(join(root, target)))
     // Put there by scripts/fetch-engine.mjs, so a fresh clone does not have it.
-    .filter((target) => !/^public\/engine\/(lowa|zeta|engine\.json)/.test(target))
+    .filter((target) => !/^public\/engine\/(lowa|fonts|zeta|engine\.json)/.test(target))
   return [...links, ...named].map((target) => `${doc} names ${target}`)
 }
 
@@ -68,15 +68,37 @@ it('nothing private is committed', () => {
   expect(ours.flatMap((path) => privateThings(read(path)).map((found) => `${path}: ${found}`))).toEqual([])
 })
 
+/** Waits that wait for nothing. Playwright takes the promise of an async condition
+ *  for a yes. `expect.poll` with `page.evaluate` does wait. */
+const emptyWaits = (source: string): string[] => source.match(/waitForFunction\(\s*async\b/g) ?? []
+
+it('no test waits for an async condition in a way that does not wait', () => {
+  const wait = 'page.waitForFunction('
+  expect(emptyWaits(`${wait}async () => false) ${wait}() => false)`)).toHaveLength(1)
+
+  const tests = files.filter((path) => path.startsWith('tests/') && path.endsWith('.ts'))
+  expect(tests.filter((path) => emptyWaits(read(path)).length > 0)).toEqual([])
+})
+
 it('the public site gets the two headers that the converter needs', () => {
   const forEveryFile = /^\/\*\n((?: {2}.+\n)+)/m.exec(read('public/_headers'))?.[1]?.trim().split(/\n\s*/)
   expect(forEveryFile).toEqual(['Cross-Origin-Opener-Policy: same-origin', 'Cross-Origin-Embedder-Policy: require-corp'])
 })
 
 it('the engine is not committed', () => {
-  const isEngine = (path: string): boolean => enginePin.files.some(({ name }) => (path.split('/').at(-1) ?? '').startsWith(name))
+  const isEngine = (path: string): boolean =>
+    [...enginePin.files, ...enginePin.fonts].some(({ name }) => (path.split('/').at(-1) ?? '').startsWith(name))
   expect(isEngine('dist/engine/lowa/soffice.wasm.1')).toBe(true)
+  expect(isEngine('dist/engine/fonts/NotoSansThai-Regular.ttf')).toBe(true)
   expect(files.filter(isEngine)).toEqual([])
+})
+
+it('no script is hidden from the type checker', () => {
+  // TypeScript reads name.d.ts in the place of name.js, and then never looks at
+  // the script.
+  const hidden = (paths: readonly string[]): string[] => paths.filter((path) => paths.includes(path.replace(/\.js$/, '.d.ts')) && path.endsWith('.js'))
+  expect(hidden(['src/a.js', 'src/a.d.ts', 'src/b.js'])).toEqual(['src/a.js'])
+  expect(hidden(files)).toEqual([])
 })
 
 it('the core knows nothing of the page or the engine', () => {
