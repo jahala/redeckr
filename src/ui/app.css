@@ -178,6 +178,7 @@ ul, ol { padding: 0; list-style: none; }
 .strip .main:hover { background: var(--redeckr-bg); }
 .strip p { line-height: 1.4; }
 .strip p > * { display: block; }
+.strip b span { display: inline-block; }
 
 /* A question, in the band: on the first screen across the page, and on the
    board above the pages. */
