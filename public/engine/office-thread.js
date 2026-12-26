@@ -63,29 +63,30 @@ function closeQuietly(model) {
 // one of the added fonts is told so, in the document that is open. That document
 // is only in memory, and nobody's file changes.
 
-/** Text to draw in a font of ours: `pattern` is a regular expression that both
- *  JavaScript and LibreOffice understand, and `kind` is which of the three fonts
- *  that LibreOffice keeps for every text is the one for this script.
- *  @typedef {{ family: string, pattern: string, kind: 'Asian' | 'Complex' | 'any' }} Naming */
+/** Text to draw in a font of ours: `pattern` finds it and `sign` finds one
+ *  character of it, as regular expressions that JavaScript and LibreOffice both
+ *  read. LibreOffice keeps three fonts for every text, and `kind` is which of
+ *  them is the one for this script.
+ *  @typedef {{ family: string, pattern: string, sign: string, kind: 'Asian' | 'Complex' | 'any' }} Naming */
 
-const KINDS = ['', 'Asian', 'Complex']
-
-/** @param {any} range anything with letters in it @param {string} family @param {string[]} kinds */
-function setFont(range, family, kinds) {
-  for (const kind of kinds) range.setPropertyValue(`CharFontName${kind}`, family)
+/** @param {any} range anything with letters in it @param {Naming} font */
+function setFont(range, { family, kind }) {
+  for (const each of kind === 'any' ? ['', 'Asian', 'Complex'] : [kind]) range.setPropertyValue(`CharFontName${each}`, family)
 }
 
-/** The text of one shape or one cell. @param {any} text @param {Naming[]} fonts */
+/** The text of one shape or one cell. Every object that LibreOffice hands over
+ *  takes a millisecond or more, so one cursor does it all.
+ *  @param {any} text @param {Naming[]} fonts */
 function nameInText(text, fonts) {
   const said = text.getString()
-  for (const { family, pattern } of fonts) {
-    for (const match of said.matchAll(new RegExp(pattern, 'gu'))) {
-      const cursor = text.createTextCursor()
-      cursor.gotoStart(false)
-      go(cursor, match.index, false)
-      go(cursor, match[0].length, true)
-      setFont(cursor, family, KINDS)
-    }
+  const places = fonts.flatMap((font) => Array.from(said.matchAll(new RegExp(font.pattern, 'gu')), (match) => ({ font, match })))
+  if (places.length === 0) return
+  const cursor = text.createTextCursor()
+  for (const { font, match } of places) {
+    cursor.gotoStart(false)
+    go(cursor, match.index, false)
+    go(cursor, match[0].length, true)
+    setFont(cursor, font)
   }
 }
 
@@ -129,9 +130,14 @@ function find(searchable, pattern) {
 /** @param {any} model a UNO document @param {Naming[]} fonts */
 function nameFonts(model, fonts) {
   if (is(model, css.text.XTextDocument)) {
-    for (const { family, pattern } of fonts) {
-      const found = find(model, pattern)
-      for (let index = 0; index < found.getCount(); index += 1) setFont(found.getByIndex(index), family, KINDS)
+    // All at once, as a selection. One by one, a long document takes minutes.
+    const view = model.getCurrentController()
+    for (const font of fonts) {
+      const found = find(model, font.pattern)
+      // Selecting nothing keeps the selection of the font before.
+      if (found.getCount() === 0) continue
+      view.select(found)
+      setFont(view.getViewCursor(), font)
     }
     nameInShapes(model.getDrawPage(), fonts)
     return
@@ -147,21 +153,36 @@ function nameFonts(model, fonts) {
   for (let index = 0; index < sheets.getCount(); index += 1) nameInSheet(sheets.getByIndex(index), fonts)
 }
 
-/** A cell has one font for each kind of script. That is enough, and much faster
- *  than going into each cell, when no two of our fonts are of the same kind.
+/** A letter that few fonts have, so that LibreOffice has to look for another. */
+const UNCOMMON = '(?![\u0000-\u052f\u1e00-\u1fff])\\p{L}'
+
+/** Finds text in which two fonts would get in each other's way, or null when there
+ *  can be none. It looks from the start of the text only, because a cell can be
+ *  long. @param {Naming[]} fonts */
+function crowded(fonts) {
+  const ways = fonts.flatMap(({ sign, kind }, index) => {
+    const others = kind === 'any'
+      ? [UNCOMMON]
+      : fonts.slice(index + 1).filter((other) => other.kind === kind).map((other) => other.sign)
+    return others.map((other) => `^(?=[\\s\\S]*${sign})[\\s\\S]*${other}`)
+  })
+  return ways.length === 0 ? null : ways.join('|')
+}
+
+/** A cell has one font for each kind of script, and all cells can get it at once.
+ *  Going into a cell takes long, so only a cell that needs two of one kind is
+ *  given its fonts word by word. An emoji beside common letters needs nothing.
  *  @param {any} sheet @param {Naming[]} fonts */
 function nameInSheet(sheet, fonts) {
-  const isEnough = new Set(fonts.map(({ kind }) => kind)).size === fonts.length && fonts.every(({ kind }) => kind !== 'any')
   for (const font of fonts) {
-    const found = find(sheet, font.pattern)
-    if (!found) continue
-    if (isEnough) {
-      setFont(found, font.family, [font.kind])
-      continue
-    }
-    const cells = found.getCells().createEnumeration()
-    while (cells.hasMoreElements()) nameInText(cells.nextElement(), [font])
+    const cells = font.kind === 'any' ? null : find(sheet, font.pattern)
+    if (cells) setFont(cells, font)
   }
+  const pattern = crowded(fonts)
+  const found = pattern === null ? null : find(sheet, pattern)
+  if (!found) return
+  const cells = found.getCells().createEnumeration()
+  while (cells.hasMoreElements()) nameInText(cells.nextElement(), fonts)
 }
 
 /** Paths are in the worker's own filesystem.
@@ -171,7 +192,13 @@ function convert(from, to, fonts) {
   if (model === null) throw Error('LibreOffice could not open the document')
   try {
     const filters = filtersFor(model)
-    if (fonts.length > 0) nameFonts(model, fonts)
+    if (fonts.length > 0) {
+      // There is nothing to undo, and no reason to lay out the page each time.
+      model.getUndoManager().lock()
+      model.lockControllers()
+      nameFonts(model, fonts)
+      model.unlockControllers()
+    }
     for (const kind of /** @type {const} */ (['pdf', 'open'])) {
       if (to[kind] === undefined) continue
       model.storeToURL('file://' + to[kind], [OVERWRITE, new css.beans.PropertyValue({

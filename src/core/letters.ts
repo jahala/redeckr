@@ -28,6 +28,8 @@ export type Choice = {
   /** Finds the text to draw in it: a regular expression that JavaScript and
    *  LibreOffice both read. */
   readonly pattern: string
+  /** Finds one character of it. */
+  readonly sign: string
   /** LibreOffice keeps three fonts for every text, for three kinds of script. */
   readonly kind: 'Asian' | 'Complex' | 'any'
 }
@@ -62,10 +64,12 @@ const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u
 const HANGUL = /\p{Script=Hangul}/u
 /** Drawn in colour by itself, or because the sign after it asks for that. */
 const EMOJI = /\p{Emoji_Presentation}|\ufe0f/u
-/** One or more emoji in a row, each with the signs that belong to it: a number in
+/** An emoji: a sign that is one by itself, or because the sign after it asks. And
+ *  one or more in a row, each with the signs that belong to it: a number in
  *  a box, a colour of skin, the regions that make a flag, and people joined into
  *  a family. */
-const EMOJI_PATTERN = '(?:(?:\\p{Emoji_Presentation}|\\p{Emoji}\ufe0f)(?:[\ufe0f\u20e3\\p{Emoji_Modifier}]|\u200d\\p{Emoji})*)+'
+const EMOJI_SIGN = '(?:\\p{Emoji_Presentation}|\\p{Emoji}\ufe0f)'
+const EMOJI_PATTERN = `(?:${EMOJI_SIGN}(?:[\ufe0f\u20e3\\p{Emoji_Modifier}]|\u200d\\p{Emoji})*)+`
 /** Signs without a shape of their own that change the letters around them. */
 const JOINERS = '\u200b-\u200d\ufe00-\ufe0f'
 /** Blanks, signs that only steer others, and the numbers left free for anyone's
@@ -152,9 +156,10 @@ function eastAsian({ characters, languages }: Writing): Font['role'] | null {
 
 /** Finds words made of these characters, and the blanks between them. None of them
  *  means something else in a pattern, because none is ASCII. */
-function patternOf(codes: readonly number[]): string {
+function patternsOf(codes: readonly number[]): Pick<Choice, 'pattern' | 'sign'> {
   const own = codes.map((code) => String.fromCodePoint(code)).join('')
-  return `[${own}][${own}${JOINERS}]*(?:[ \u00a0]+[${own}][${own}${JOINERS}]*)*`
+  const word = `[${own}][${own}${JOINERS}]*`
+  return { pattern: `${word}(?:[ \u00a0]+${word})*`, sign: `[${own}]` }
 }
 
 function kindOf({ role }: Font): Choice['kind'] {
@@ -180,9 +185,9 @@ export function fontsFor(writing: Writing, drawn: Ranges, fonts: readonly Font[]
     const own = [...missing].filter((code) => has(font.covers, code))
     if (own.length === 0) continue
     for (const code of own) missing.delete(code)
-    choices.push({ font, pattern: patternOf(own), kind: kindOf(font) })
+    choices.push({ font, ...patternsOf(own), kind: kindOf(font) })
   }
   // Last, because a sign followed by “in colour” is also a sign.
-  if (inColour !== undefined) choices.push({ font: inColour, pattern: EMOJI_PATTERN, kind: 'any' })
+  if (inColour !== undefined) choices.push({ font: inColour, pattern: EMOJI_PATTERN, sign: EMOJI_SIGN, kind: 'any' })
   return choices
 }

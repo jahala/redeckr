@@ -12,7 +12,7 @@ import type { Server } from 'node:http'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build, type Plugin } from 'vite'
-import type { Browser, BrowserContext, BrowserType, Page } from 'playwright'
+import type { Browser, BrowserContext, BrowserType, Page, Worker } from 'playwright'
 import { chromium } from 'playwright'
 import { listen, type Root, type ServedFile } from '../scripts/static-server.mjs'
 
@@ -186,6 +186,38 @@ export async function openApp(context: BrowserContext, origin: string, before?: 
  *  its own caching, and everything after this survives the network going away. */
 export async function underServiceWorker(page: Page): Promise<void> {
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 30_000 })
+}
+
+/** The service worker of the version that was just deployed, once it is ready to
+ *  take over from the one that this page runs under. */
+export async function nextVersion(page: Page): Promise<Worker> {
+  const next = page.context().waitForEvent('serviceworker')
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration()
+    const installed = new Promise<void>((resolve) => {
+      registration?.addEventListener('updatefound', () => {
+        const worker = registration.installing
+        worker?.addEventListener('statechange', () => { if (worker.state === 'installed') resolve() })
+      })
+    })
+    await registration?.update()
+    await installed
+  })
+  return next
+}
+
+/** Close the last page of the old version, and wait for the next one to be in
+ *  charge. It says it is activated once it has cleaned up. */
+export async function takeOver(last: Page, next: Worker): Promise<void> {
+  await last.close()
+  await next.evaluate(async () => {
+    const { serviceWorker } = globalThis as unknown as { serviceWorker: ServiceWorker }
+    await new Promise<void>((resolve) => {
+      const check = (): void => { if (serviceWorker.state === 'activated') resolve() }
+      serviceWorker.addEventListener('statechange', check)
+      check()
+    })
+  })
 }
 
 /** The pack the app builds, taken the way a user takes it: the export button,

@@ -1,6 +1,6 @@
 # Full audit, 2026-12-25
 
-**Since then.** Findings 1 to 7, 9, 10, 12, 14, 15 and 16 are fixed, each with a test. Two are fixed in part: of 11, links work, and bookmarks and fillable fields do not; of 13, the page shows how far the download has come, and cannot cancel it. For 8, the README says it and the page does not. For 17, the licences are in place and the publisher has not been asked. 18 is open. The changes for GitHub Pages are made, and tested on a server that behaves like it. The rest of this page is as it was written.
+**Since then.** Findings 1 to 7, 9, 10, 12, 14, 15 and 16 are fixed, each with a test. Two are fixed in part: of 11, links work, and bookmarks and fillable fields do not; of 13, the page shows how far the download has come, and cannot cancel it. 8 is fixed since 2026-12-26 for the scripts it names, and rare ones are still boxes. For 17, the licences are in place and the publisher has not been asked. 18 is open. The changes for GitHub Pages are made, and tested on a server that behaves like it. The rest of this page is as it was written.
 
 **Verdict.** The app does the ordinary job well and keeps its privacy promise: no document tried here made it send anything. It is not ready for strangers, because it can export something other than what it shows, keep a removed page inside the file, and freeze for good with the person's work locked in.
 

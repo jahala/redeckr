@@ -15,13 +15,16 @@ const typed = (parts: ReadonlyArray<readonly [path: string, type: string]>): str
   `${XML}<Types xmlns="${OFFICE}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>${
     parts.map(([path, type]) => `<Override PartName="${path}" ContentType="application/vnd.openxmlformats-officedocument.${type}+xml"/>`).join('')}</Types>`
 
-/** A Word file with a page for each word, which names no font for it. */
-export function docx(words: readonly string[], language = 'en-US'): Buffer {
+/** A Word file with a page for each word, which names no font for it. It defines a
+ *  list with this mark, and has no such list. */
+export function docx(words: readonly string[], language = 'en-US', mark = '-'): Buffer {
   const page = (word: string): string => '<w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r>'
     + `<w:rPr><w:sz w:val="${SIZE * 2}"/><w:szCs w:val="${SIZE * 2}"/><w:lang w:eastAsia="${language}"/></w:rPr><w:t>${word}</w:t></w:r></w:p>`
   return writePackage([
-    ['[Content_Types].xml', typed([['/word/document.xml', 'wordprocessingml.document.main']])],
+    ['[Content_Types].xml', typed([['/word/document.xml', 'wordprocessingml.document.main'], ['/word/numbering.xml', 'wordprocessingml.numbering']])],
     ['_rels/.rels', related([['officeDocument', 'word/document.xml']])],
+    ['word/_rels/document.xml.rels', related([['numbering', 'numbering.xml']])],
+    ['word/numbering.xml', `${XML}<w:numbering xmlns:w="${OFFICE}/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:numFmt w:val="bullet"/><w:lvlText w:val="${mark}"/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`],
     ['word/document.xml', `${XML}<w:document xmlns:w="${OFFICE}/wordprocessingml/2006/main"><w:body>${words.map(page).join('')}</w:body></w:document>`],
   ])
 }

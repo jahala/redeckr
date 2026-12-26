@@ -2,6 +2,7 @@
 // of each part. The packages are read from what was bundled, so a new one cannot
 // be forgotten. The words about the converter are in licences/page.html.
 import { readFileSync, readdirSync } from 'node:fs'
+import pin from './engine-pin.json' with { type: 'json' }
 
 const root = new URL('../', import.meta.url)
 
@@ -41,6 +42,7 @@ function licencesPage(moduleIds) {
     packages: () => [...names].sort().map(packageEntry).join('\n'),
     qpdf: () => entry('Inside qpdf-wasm: qpdf, libjpeg-turbo, zlib, Emscripten', read('licences/inside-qpdf-wasm.txt')),
     font: () => entry('Schibsted Grotesk, SIL Open Font License 1.1', `${FONT}\n\n${read('licences/OFL-1.1.txt')}`),
+    letters: () => pin.fonts.map(({ family }) => family).join(', '),
     engine: () => [
       entry('GNU General Public License, version 3', read('licences/GPL-3.0.txt')),
       entry('Mozilla Public License, version 2.0', read('licences/MPL-2.0.txt')),

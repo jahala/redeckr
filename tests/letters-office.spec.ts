@@ -168,6 +168,26 @@ it.each(FORMATS)('keeps every sign of Khmer and Burmese in %s', async (_, extens
   }
 })
 
+it('leaves the text alone when a font is only for the mark of a list', async () => {
+  const [font, ...words] = KHMER
+  await expectDrawn('list.docx', docx(words, 'en-US', 'မ'), [[font, ...words]])
+})
+
+it('draws Chinese, Japanese and Korean, each in its own shapes', async () => {
+  for (const [name, bytes, [font, ...words]] of [
+    ['ja.docx', docx(JAPANESE.slice(1)), JAPANESE],
+    ['ko.rtf', rtf(KOREAN.slice(1)), KOREAN],
+    ['tw.pptx', pptx(TRADITIONAL.slice(1), 'zh-TW'), TRADITIONAL],
+    ['cn.xlsx', xlsx(SIMPLIFIED.slice(1)), SIMPLIFIED],
+  ] as const) {
+    // The shapes differ in a stroke here and there, which is too little ink to
+    // see. The name of the font inside the PDF says which ones were used.
+    expect(await holdsFont(font), `${font} before ${name}`).toBe(false)
+    await expectDrawn(name, bytes, [[font, ...words]])
+    expect(await holdsFont(font), `${font} after ${name}`).toBe(true)
+  }
+})
+
 /** LibreOffice alone drops the words beside an emoji, and prints three scripts in
  *  a row on top of each other. */
 it.each(FORMATS)('draws a line in several scripts whole in %s', async (_, extension, write) => {
@@ -186,21 +206,6 @@ it('does so in the formats from before 2007 too', async () => {
   // Written by LibreOffice, from the files above. Microsoft's own may differ.
   for (const name of ['khmer.doc', 'khmer.xls', 'khmer.ppt']) {
     await expectDrawn(name, fixtureBytes(name), [[KHMER[0], 'ជ្រៀតជ្រែក', 'ត្រឹមត្រូវ']])
-  }
-})
-
-it('draws Chinese, Japanese and Korean, each in its own shapes', async () => {
-  for (const [name, bytes, [font, ...words]] of [
-    ['ja.docx', docx(JAPANESE.slice(1)), JAPANESE],
-    ['ko.rtf', rtf(KOREAN.slice(1)), KOREAN],
-    ['tw.pptx', pptx(TRADITIONAL.slice(1), 'zh-TW'), TRADITIONAL],
-    ['cn.xlsx', xlsx(SIMPLIFIED.slice(1)), SIMPLIFIED],
-  ] as const) {
-    // The shapes differ in a stroke here and there, which is too little ink to
-    // see. The name of the font inside the PDF says which ones were used.
-    expect(await holdsFont(font), `${font} before ${name}`).toBe(false)
-    await expectDrawn(name, bytes, [[font, ...words]])
-    expect(await holdsFont(font), `${font} after ${name}`).toBe(true)
   }
 })
 

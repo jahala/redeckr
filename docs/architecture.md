@@ -7,8 +7,8 @@ reDeckr is one static page. There is no server, no account and no stored data. T
 | Part | Does | May depend on |
 |---|---|---|
 | `src/core/` | Turns file bytes into pages, keeps their order, writes the PDF. Pure functions, no page and no network. | pdf-lib |
-| `src/engine/` | Starts LibreOffice and sends it documents. | the types of `src/core/` |
-| `public/engine/office-thread.js` | Runs inside the engine: opens a document and stores it as PDF. | zetajs |
+| `src/engine/` | Starts LibreOffice with the fonts a document needs, and sends it documents. | `src/core/letters.ts` |
+| `public/engine/office-thread.js` | Runs inside the engine: opens a document, says which text is for which font, and stores it as PDF. | zetajs |
 | `src/unlock/` | Takes the encryption off a PDF that opens without a password. | qpdf, the types of `src/core/` |
 | `src/ui/` | The page: buttons, thumbnails, keyboard, dragging, messages. | `src/core/`, `src/engine/lazy.ts`, `src/unlock/lazy.ts` |
 | `src/sw.js` | Keeps the app working offline. | nothing |
@@ -31,9 +31,11 @@ The build is split by when a visitor needs each part.
 | `/`, `/assets/` | the page, its code, its font, pdf-lib | on the first visit, the page first and the rest after it | fetched again when there is a network; the copy is for offline use |
 | `/lazy/` | pdf.js, which draws thumbnails | when the first thumbnail is drawn | yes |
 | `/lazy/` | qpdf, which opens protected PDFs | when the first one is added | yes |
-| `/engine/` | LibreOffice, zetajs, the office thread | when the first office file is added | yes |
+| `/engine/lowa/` | LibreOffice | when the first office file is added | yes |
+| `/engine/` | zetajs, the office thread | with LibreOffice | yes |
+| `/engine/fonts/` | letters that LibreOffice has none of | when a document needs them | yes |
 
-`src/sw.js` keeps one cache for each address. The build names each cache after a hash of what is in it (`vite.config.ts`). A new version of the app therefore makes a new service worker. It waits until no tab runs the old version, then deletes the caches that older versions of the app left behind. The only other thing the app stores is a mark that the page is being loaded a second time (`src/ui/offline.ts`), and the browser forgets it with the tab.
+`src/sw.js` keeps one cache for each kind: the app, `/lazy/`, LibreOffice, and the rest of `/engine/`. LibreOffice has its own, so that a change to our part of the converter does not bring the 83 MB again. The build names each cache after a hash of what is in it (`vite.config.ts`). A new version of the app therefore makes a new service worker. It waits until no tab runs the old version, then deletes the caches that older versions of the app left behind. The only other thing the app stores is a mark that the page is being loaded a second time (`src/ui/offline.ts`), and the browser forgets it with the tab.
 
 ## The engine
 
@@ -42,6 +44,8 @@ The engine is LibreOffice compiled to WebAssembly. `scripts/fetch-engine.mjs` pu
 It lives in a hidden frame that `src/engine/client.ts` makes for it. LibreOffice stops for good when its memory is full or a part of it is missing, and tells nobody but its own window. The frame gives it a window where every error is known to be its own. When one comes, the file is refused with words, the frame is taken away with its threads and memory, and the next file gets a new one.
 
 It runs in threads that share memory, and browsers allow that only on an isolated page. That takes two headers, from the host or from the service worker ([engineering.md](engineering.md#hosting)).
+
+**Fonts.** The engine itself has letters for Latin, Greek, Cyrillic, Armenian, Georgian, Hebrew, Arabic, Devanagari, Lao and a few smaller scripts. `src/core/letters.ts` reads which characters a document holds and picks the fonts that have the missing ones. LibreOffice looks for fonts only when it starts, so a document that needs other fonts than the one before it gets a new LibreOffice. That takes about a second, because the compiled program is kept. The office thread then names the font for each stretch of text in the open document, because LibreOffice is not good at finding it ([decision 23](decisions.md)). `scripts/fetch-engine.mjs` reads what each font can draw from the font itself and writes it into `engine.json`. The formats from before 2007 are read by LibreOffice first, which stores a copy as OpenDocument for this.
 
 The engine is built for 1 GB. `src/engine/memory.ts` raises that to 2 GB while the file is on its way to the compiler, and stays with 1 GB on a device that will not give more. The file on the server and in the cache is not changed.
 

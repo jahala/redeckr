@@ -356,7 +356,7 @@ async function store<Kind extends 'pdf' | 'open'>(
   try {
     FS.writeFile(from, bytes)
     const reply = answer(engine, (message) => message.cmd !== 'engine-ready' && message.id === id)
-    const fonts = choices.map(({ font: { family }, pattern, kind }) => ({ family, pattern, kind }))
+    const fonts = choices.map(({ font: { family }, ...choice }) => ({ family, ...choice }))
     thrPort.postMessage({ cmd: 'convert', id, from, fonts, ...Object.fromEntries(paths) })
     result = await reply
   } catch (error) {

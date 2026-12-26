@@ -2,6 +2,7 @@
  *  build writes one page with all of them, and the app links to it. */
 import { readFile } from 'node:fs/promises'
 import { beforeAll, expect, it } from 'vitest'
+import enginePin from '../scripts/engine-pin.json' with { type: 'json' }
 import { buildApp, type BuiltApp } from './app-harness'
 
 let built: BuiltApp
@@ -33,6 +34,7 @@ it('holds what the converter asks for: its licences, its source and that it has 
   expect(page).toMatch(/no warranty/i)
   expect(page).toContain('https://github.com/allotropia/qtbase')
   expect(page).toContain('https://git.libreoffice.org/core')
+  expect(enginePin.fonts.filter(({ family }) => !page.includes(family))).toEqual([])
 })
 
 it('holds the licence of the typeface', async () => {

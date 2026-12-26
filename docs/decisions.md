@@ -102,3 +102,14 @@ The owner found that the first screen of decision 15 promised that files stay on
 - **The sign that shows a page large is always in sight, in the page's corner.** With a mouse the page itself opens too. A finger on a page may be about to scroll or drag, so on a phone only the sign opens: the owner did not want it to get in the way of dragging.
 - **The large view only shows.** Turning and removing stay on the board, where the result can be seen among the other pages.
 - **The footer is the same on both screens.** It says that the app is free and open source and that visits are counted, and it has a way to report a problem.
+
+## 23. Fonts are fetched for the documents that need them (2026-12-26)
+
+The owner asked to look at other languages. Office files in Thai, Chinese, Japanese, Korean, Khmer, Burmese, Tibetan, Amharic and most scripts of India came out as empty boxes, and so did most emoji. Warning people was the smaller choice. The letters could be drawn, so they are.
+
+- **Fonts come one by one.** All 21 weigh 37 MB, on top of the converter's 83. Most files need none and nearly all others need one. The price is that our own site can tell from the request that somebody has a file in that script, which the README says.
+- **LibreOffice gets exactly the fonts of one document.** It is started again when the next one needs others. So a file comes out the same whatever was added before it.
+- **We name the font for each stretch of text.** LibreOffice looks for a font by itself when a letter is missing. That lost vowel signs in 47 of 120 Khmer words and 93 of 120 Burmese ones, dropped words beside an emoji, and printed three scripts in a row on top of each other. With the fonts named, every tested word has the same ink as in Chromium. The document is changed only in memory.
+- **Chinese characters take the shapes of the language around them.** Kana means Japanese and hangul means Korean. Otherwise the language that the file names decides, and without one they are the simplified Chinese ones.
+- **Emoji are in colour**, because a flag has no shape without it.
+- **One weight for each font.** Bold and slanted text is made from the regular one. A second weight would double the download.

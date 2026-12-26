@@ -17,9 +17,11 @@ import {
   corpusFile,
   droppedFile,
   isEngineAsset,
+  nextVersion,
   openApp,
   refusals,
   startApp,
+  takeOver,
   tileCount,
   underServiceWorker,
   visitApp,
@@ -65,12 +67,9 @@ it('does not fetch LibreOffice again when only our own part of the converter is 
   const next = worker.replace(/(engine:["'`])\w+/, '$1next')
   expect(next).not.toBe(worker)
   app.deploy(new Map([...built, ['/sw.js', Buffer.from(next)]]))
-  await first.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update() })
-  await first.close()
+  await takeOver(first, await nextVersion(first))
 
   const second = await openApp(context, app.origin)
-  // The new worker takes over and clears away what it replaces.
-  await second.waitForFunction(async () => !(await caches.keys()).some((name) => name.startsWith('redeckr-engine-')))
   app.forget()
   await addFiles(second, [await corpusFile('memo.docx')])
   expect(await refusals(second)).toEqual([])
