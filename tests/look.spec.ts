@@ -83,9 +83,10 @@ it('shows the page as large as the window allows, with a drawing made for that s
   await page.locator('.larger').nth(1).click()
   await drawn(page)
   expect((await seen(page)).width / (await seen(page)).height).toBeCloseTo(400 / 800, 1)
+  const before = `${(await seen(page)).across}px`
   await page.setViewportSize({ width: 500, height: 900 })
-  await page.waitForFunction((before) => (document.querySelector('.look-stage [data-drawn=large]') as HTMLCanvasElement | null)
-    ?.style.width !== before, `${(await seen(page)).across}px`)
+  await page.waitForFunction((width) => (document.querySelector('.look-stage [data-drawn=large]') as HTMLCanvasElement | null)
+    ?.style.width !== width, before)
   await drawn(page)
   expect(await seen(page)).toMatchObject({ inside: true, fills: true })
 })
