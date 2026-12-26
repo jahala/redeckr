@@ -49,7 +49,7 @@ it('is called reDeckr, and starts with one thing to do', async () => {
   expect(await words(page, '.say')).toBe('Make one PDF out of many files.'
     + ' Add PDFs, photos, Word, Excel and PowerPoint files.'
     + ' Put the pages in order, turn or remove them, and save everything as one PDF.')
-  expect(await words(page, '#strip')).toBe('Add files or drop them anywhere on this page Your files stay on this device.')
+  expect(await words(page, '#strip')).toBe('Add files or drop them anywhere on this page Your files are not uploaded. They stay private, on this device.')
   expect(await page.locator('button:visible').count()).toBe(1)
 })
 

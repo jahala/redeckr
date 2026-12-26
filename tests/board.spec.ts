@@ -113,7 +113,7 @@ it('the first screen says what the app does, in words large enough to read, and 
   const page = await open()
   const headline = page.locator('#first h2')
   expect((await headline.innerText()).replace(/\s+/g, ' ')).toBe('Make one PDF out of many files.')
-  expect(await page.locator('#strip').innerText()).toContain('Your files stay on this device.')
+  expect(await page.locator('#strip').innerText()).toContain('Your files are not uploaded. They stay private, on this device.')
   expect(await headline.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(40)
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#start')])
   await chooser.setFiles([droppedFile(NAME, await makePdf([[300, 400]]))])
