@@ -150,13 +150,29 @@ export async function addFiles(page: Page, files: readonly DroppedFile[]): Promi
   await settled(page)
 }
 
-/** Wait until the app is neither reading files nor exporting. */
+/** Wait until the app is neither reading files nor exporting. When it asks
+ *  whether it may download the converter, the answer is yes. */
 export async function settled(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () => !['loading', 'exporting'].includes(document.body.dataset.phase ?? ''),
-    null,
-    { timeout: 150_000 },
-  )
+  const still = async (): Promise<string | undefined> => {
+    await page.waitForFunction(
+      () => !['loading', 'exporting'].includes(document.body.dataset.phase ?? ''),
+      null,
+      { timeout: 150_000 },
+    ).catch(async (error: unknown) => {
+      // Where it stands says which step never ended.
+      const stands = await page.evaluate(() => [
+        document.body.dataset.phase,
+        document.getElementById('busy')?.textContent.replace(/\s+/g, ' ').trim(),
+        `${document.querySelectorAll('.engine-frame').length} engine frames`,
+        ...performance.getEntriesByType('resource').slice(-3).map(({ name }) => new URL(name).pathname),
+      ].join(', '))
+      throw new Error(`the app is still busy: ${stands}`, { cause: error })
+    })
+    return page.evaluate(() => document.body.dataset.phase)
+  }
+  if (await still() !== 'asking') return
+  await page.click('#ask-yes')
+  await still()
 }
 
 /** The reasons the app gives for refusing a file — empty when it refused none. */

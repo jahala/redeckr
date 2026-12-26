@@ -20,6 +20,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { PDFDocument, PDFName } from 'pdf-lib'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Page } from 'playwright'
 import {
@@ -82,6 +83,8 @@ function decksToDrop(): DroppedFile[] {
 let app: ServedApp
 let page: Page
 const converted: ConvertedDeck[] = []
+/** The PDF with all the decks in it. */
+let pack: Uint8Array
 
 beforeAll(async () => {
   app = await startApp({ engine: true })
@@ -99,7 +102,8 @@ beforeAll(async () => {
     await addFiles(page, [deck])
     expect(await refusals(page), `the app refused ${deck.name}`).toEqual([])
 
-    const sizes = await pageSizesOf(await exportedPdf(page))
+    pack = await exportedPdf(page)
+    const sizes = await pageSizesOf(pack)
     const tiles = await page.locator('#page-grid .tile').count()
     converted.push({
       name: deck.name,
@@ -126,6 +130,10 @@ describe('a dropped deck', () => {
       expect(deck.tiles, `${deck.name}: the page grid should show one tile per slide`)
         .toBe(deck.declared.slides)
     }
+  })
+
+  it('brings no bookmarks that nobody made, as "Slide 1" is', async () => {
+    expect((await PDFDocument.load(pack)).catalog.has(PDFName.of('Outlines'))).toBe(false)
   })
 
   it('keeps the dimensions its slides were authored at', () => {

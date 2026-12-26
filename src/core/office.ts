@@ -54,6 +54,14 @@ function extensionOf(name: string): string {
   return dot === -1 ? '' : name.slice(dot + 1).toLowerCase()
 }
 
+/** The program that a file is from, by its name alone, or null when it is not
+ *  an office file. For words such as "Word files". */
+export function officeProgramOf(name: string): string | null {
+  const label = OFFICE_FORMATS.get(extensionOf(name))?.label
+  if (label === undefined) return null
+  return /^(?:Word|Excel|PowerPoint|OpenDocument)/.exec(label)?.[0] ?? 'RTF'
+}
+
 /**
  * The office format these bytes are, or null. Both halves have to agree: the
  * extension names the format, and the container has to be the one that format

@@ -25,6 +25,15 @@ const css = zHT.css
 const HIDDEN = new css.beans.PropertyValue({ Name: 'Hidden', Value: true })
 const OVERWRITE = new css.beans.PropertyValue({ Name: 'Overwrite', Value: true })
 
+// LibreOffice makes a bookmark of every slide and sheet, "Slide 1", "Slide 2".
+// The merged PDF has only those that somebody put into a file.
+const NO_BOOKMARKS = new css.beans.PropertyValue({
+  Name: 'FilterData',
+  Value: new zetajs.Any(zetajs.type.sequence(zetajs.type.struct(css.beans.PropertyValue)), [
+    new css.beans.PropertyValue({ Name: 'ExportBookmarks', Value: false }),
+  ]),
+})
+
 // LibreOffice has one PDF export filter per document module, and one for
 // OpenDocument, and storeToURL rejects a filter that does not belong to the
 // loaded model. Asking the model which services it supports picks the right one
@@ -201,10 +210,11 @@ function convert(from, to, fonts) {
     }
     for (const kind of /** @type {const} */ (['pdf', 'open'])) {
       if (to[kind] === undefined) continue
-      model.storeToURL('file://' + to[kind], [OVERWRITE, new css.beans.PropertyValue({
-        Name: 'FilterName',
-        Value: filters[kind],
-      })])
+      model.storeToURL('file://' + to[kind], [
+        OVERWRITE,
+        new css.beans.PropertyValue({ Name: 'FilterName', Value: filters[kind] }),
+        ...(kind === 'pdf' ? [NO_BOOKMARKS] : []),
+      ])
     }
   } finally {
     closeQuietly(model)

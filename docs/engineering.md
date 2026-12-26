@@ -7,13 +7,14 @@ How code is written, tested and shipped here. The test commands and their times 
 | Rule | Held by |
 |---|---|
 | No byte of a person's file leaves the browser | `tests/privacy.spec.ts`; `tests/privacy-office.spec.ts` for the engine. DNS and WebRTC are not watched. |
-| The public site sends one message for a visit, with five fixed facts and nothing about files; a browser that asks not to be tracked sends none; other builds hold no counting code | `tests/count.spec.ts` |
+| The public site tells of a visit, the time the page was in sight, files added and a PDF saved, and nothing about the files; a browser that asks not to be tracked sends none; other builds hold no counting code | `tests/count.spec.ts` |
 | The recorder in those tests hears a leak | `tests/privacy.spec.ts`, which leaks on purpose in eight ways |
 | After one visit the app works offline; after one conversion, so does converting | `tests/offline.spec.ts`, `tests/cache.spec.ts` |
-| The page paints for under 45 KB without waiting for its font, and a first visit is under 440 KB | `tests/first-paint.spec.ts` |
+| The page paints for under 47 KB without waiting for its font, and a first visit is under 445 KB | `tests/first-paint.spec.ts` |
 | Nothing asks for the engine until an office file is added | `tests/first-paint.spec.ts`, `tests/lazy.spec.ts` |
 | A missing or half-installed engine gives a message that says what to do | `tests/provisioning.spec.ts` |
 | A document that is too large gives a message, and the next one converts | `tests/oom.spec.ts` |
+| The page asks before it downloads the converter, once, and fetches none of it when the answer is no | `tests/ask.spec.ts` |
 | A converter download that breaks at any file gives a message, and can be tried again | `tests/interrupted-download.spec.ts` |
 | Only the pinned engine and fonts are installed | `tests/fetch-engine.spec.ts` |
 | Text in scripts the engine lacks looks as Chromium draws it in the same font, also beside emoji and other scripts | `tests/letters-office.spec.ts`; which font for which text, `tests/letters.spec.ts` |
@@ -23,6 +24,8 @@ How code is written, tested and shipped here. The test commands and their times 
 | Every part is connected to the page | `tests/app.spec.ts` |
 | Contrast, focus order, keyboard use, reflow, reduced motion | `tests/a11y.spec.ts` |
 | A removed page leaves nothing of itself in the file | `tests/removed-pages.spec.ts` |
+| Bookmarks lead to the same pages as before, in the order of the pages, and those of removed pages are gone | `tests/bookmarks.spec.ts` |
+| Office files bring no bookmarks that the converter made up | `tests/import-pptx.spec.ts` |
 | The exported file looks like the board it came from | `tests/matches-screen.spec.ts`, `tests/layers.spec.ts`, `tests/forms.spec.ts` |
 | A PDF that opens without a password is accepted, protected or not | `tests/restricted.spec.ts` |
 | Files added while others are read wait their turn, and the export waits for all of them | `tests/unsaved-work.spec.ts` |
@@ -101,7 +104,7 @@ Another host must:
 
 Install the engine before `npm run build`. The build copies it into `dist/`. The addresses in it are relative, so it works at the root of a site and in a folder.
 
-**Counting visits.** A build counts visits when `VITE_COUNT` is set to `https://<token>@<host>`, the public token and the address of a [cfx-analytics](https://github.com/c-f-x/cfx-analytics) project. The deploy job in `.github/workflows/ci.yml` takes it from a variable of the repository, so a fork counts nothing. The job stops when the variable is not set.
+**Counting visits.** A build counts visits and use when `VITE_COUNT` is set to `https://<token>@<host>`, the public token and the address of a [cfx-analytics](https://github.com/c-f-x/cfx-analytics) project. The deploy job in `.github/workflows/ci.yml` takes it from a variable of the repository, so a fork counts nothing. The job stops when the variable is not set.
 
 It is best to send `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` with every file. The converter needs them. `public/_headers` has them for Cloudflare. Where the host cannot, as on GitHub Pages, the service worker adds them. The first visit then loads twice, and only while nobody has begun (`src/ui/offline.ts`). An office file added before that is refused, with what to do about it.
 

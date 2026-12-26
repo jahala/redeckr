@@ -23,6 +23,7 @@ const BROWSER = [
 
 /** These also need the conversion engine (scripts/fetch-engine.mjs). */
 const ENGINE = [
+  'ask',
   'cache',
   'convert',
   'import-docx',

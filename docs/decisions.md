@@ -40,7 +40,7 @@ The owner chose it. It covers the code in this repository. The converter keeps i
 
 ## 10. Export copies pages with its own code (2026-12-25)
 
-pdf-lib copies whatever a page points at: the pages its links lead to, and every field of a form. A removed page stayed in the file that way, unseen and readable. `src/core/copy-pages.ts` empties the unwanted pages first. Links between kept pages work. Bookmarks, form fields that can still be filled in, and signatures do not survive a merge.
+pdf-lib copies whatever a page points at: the pages its links lead to, and every field of a form. A removed page stayed in the file that way, unseen and readable. `src/core/copy-pages.ts` empties the unwanted pages first. Links between kept pages work. Form fields that can still be filled in, and signatures, do not survive a merge. Bookmarks did not either, until decision 25.
 
 ## 11. An image page is never larger than A4 (2026-12-25)
 
@@ -80,7 +80,7 @@ The owner chose it from a mockup of every screen. It is written down in [.brand/
 
 ## 19. The public site counts visits, without cookies (2026-12-25)
 
-The owner wants to know how many people use it. "Nothing leaves the tab" was therefore no longer true, and the promise is now the narrower one that matters: no file does. The site sends one message for a visit to the owner's own counter, cfx-analytics. The counter is a setting of the build and not a line in the code, so the tests, a local run and somebody else's copy hold no counting code at all. Which files people add is not counted, not even their number.
+The owner wants to know how many people use it. "Nothing leaves the tab" was therefore no longer true, and the promise is now the narrower one that matters: no file does. The site sends one message for a visit to the owner's own counter, cfx-analytics. The counter is a setting of the build and not a line in the code, so the tests, a local run and somebody else's copy hold no counting code at all. Which files people add is not counted, not even their number. Since decision 25 more than the visit is counted, and still nothing about files.
 
 ## 20. The app is called reDeckr (2026-12-25)
 
@@ -128,3 +128,14 @@ Measured in Chromium on one laptop, with pictures of 6000 by 8000 pixels, before
 
 - **Transparency costs time.** A PDF wants it as a picture of its own, so the rows are split and both halves are packed again. That takes somewhat longer than before, because the browser gets its turn every 30 ms.
 - **pdf-lib still reads the rare kinds**: interlaced pictures, those with transparency by colour, and those that stop half way.
+
+## 25. Use is counted, bookmarks stay, and the big download asks first (2026-12-26)
+
+The owner wanted to know how long people stay and whether they use the app, without cookies. For that and three other open choices they asked for a second look, which was done [with Jev](research/2026-12-26-jev-four-choices.md). They said "go" to all four, tried them in the working app, and said "looks good, continue".
+
+- **Four things are counted**: visits, time on the page, files added and PDFs saved. The time is told in three steps, at 10 seconds, 1 minute and 5 minutes, because a phone often gives a page no chance to say that it is being closed. Time behind another tab does not count. Files are told as "some were added", with no number, name or kind. The footer names all four.
+- **The page asks before it downloads the converter.** 83 MB can cost money on a phone. A Cancel button would only have helped after it had begun. The other files are added whatever the answer, and a file that was left out is not shown as an error. After a yes the page does not ask again.
+- **Bookmarks that the files came with are kept.** One that points to a removed page goes, title and all, since the title can say what was on the page. They follow the order of the pages. When the pages of a file were not moved, its own order stays. There is no bookmark for each file, because it would show file names to whoever gets the PDF.
+- **LibreOffice makes no bookmarks.** It would add "Slide 1", "Slide 2" and the name of every sheet, which nobody put there. The headings of a Word file are lost as bookmarks with them.
+- **The picture for shared links says what the app does** in the large line, and that files stay on the device in the small one.
+- **The page may weigh 47 KB, and was 45. A first visit may weigh 445 KB, and was 440.** The question and the bookmarks need the room.
