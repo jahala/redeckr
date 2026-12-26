@@ -7,14 +7,14 @@ What this project uses, under which licence, and where that was read. All of it 
 | Software | Version | Licence | Source |
 |---|---|---|---|
 | [pdf-lib](https://github.com/Hopding/pdf-lib) | 1.17.1 | [MIT](https://github.com/Hopding/pdf-lib/blob/master/LICENSE.md) | npm |
-| [pdf.js](https://github.com/mozilla/pdf.js) | 4.10.38 | [Apache-2.0](https://github.com/mozilla/pdf.js/blob/v4.10.38/LICENSE) | npm |
+| [pdf.js](https://github.com/mozilla/pdf.js) | 6.5.438 | [Apache-2.0](https://github.com/mozilla/pdf.js/blob/v6.5.438/LICENSE) | npm |
 | [qpdf](https://github.com/qpdf/qpdf), built for WebAssembly by [qpdf-wasm](https://github.com/neslinesli93/qpdf-wasm) | 0.3.1 | [Apache-2.0](https://github.com/qpdf/qpdf/blob/main/LICENSE.txt), the wrapper [ISC](https://github.com/neslinesli93/qpdf-wasm/blob/master/LICENSE) | npm |
 | [zetajs](https://github.com/allotropia/zetajs) | 1.2.0 | [MIT](https://github.com/allotropia/zetajs/blob/main/LICENSE) | npm, copied to `public/engine/zeta/` |
 | [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk), cut down to 118 letters | 2023 | [OFL-1.1](https://github.com/schibsted/schibsted-grotesk/blob/main/OFL.txt) | `src/ui/SchibstedGrotesk-s.woff2` |
 | LibreOffice, built for WebAssembly by allotropia | 24.2.8.0 | [MPL-2.0](https://www.libreoffice.org/about-us/licenses/) | downloaded to `public/engine/lowa/` |
 | 21 [Noto fonts](https://github.com/notofonts), for scripts, symbols and emoji, listed in `scripts/engine-pin.json` | pinned by commit | [OFL-1.1](licences/OFL-1.1.txt), as each font file says itself | downloaded to `public/engine/fonts/`, unchanged |
 
-The qpdf build holds libjpeg-turbo (IJG and BSD-3-Clause) and zlib (Zlib). pdf-lib brings in `@pdf-lib/standard-fonts` and `@pdf-lib/upng` (MIT), `pako` (MIT and Zlib) and `tslib` (0BSD).
+The qpdf build holds libjpeg-turbo (IJG and BSD-3-Clause) and zlib (Zlib). pdf.js reads scans with OpenJPEG (BSD-2-Clause) and with the JBIG2 reader of PDFium (BSD-3-Clause and Apache-2.0). pdf-lib brings in `@pdf-lib/standard-fonts` and `@pdf-lib/upng` (MIT), `pako` (MIT and Zlib) and `tslib` (0BSD).
 
 ## The engine
 

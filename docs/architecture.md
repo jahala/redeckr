@@ -30,6 +30,7 @@ The build is split by when a visitor needs each part.
 |---|---|---|---|
 | `/`, `/assets/` | the page, its code, its font, pdf-lib | on the first visit, the page first and the rest after it | fetched again when there is a network; the copy is for offline use |
 | `/lazy/` | pdf.js, which draws thumbnails | when the first thumbnail is drawn | yes |
+| `/lazy/` | what pdf.js reads scans with: JPEG 2000, JBIG2 and fax | when the first such scan is shown | yes |
 | `/lazy/` | qpdf, which opens protected PDFs | when the first one is added | yes |
 | `/engine/lowa/` | LibreOffice | when the first office file is added, after the page has asked | yes |
 | `/engine/` | zetajs, the office thread | with LibreOffice | yes |

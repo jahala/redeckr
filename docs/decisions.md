@@ -24,7 +24,7 @@ A spreadsheet that nobody has printed asks for upright paper, and the engine the
 
 ## 6. pdf.js stays on version 4 (2026-12-25)
 
-Later versions decode the image formats of scanned pages (JPEG 2000 and JBIG2) with separate files that the app would have to serve and cache. Without them a scanned page has no thumbnail. The move needs that work and a scanned test document.
+Later versions decode the image formats of scanned pages (JPEG 2000 and JBIG2) with separate files that the app would have to serve and cache. Without them a scanned page has no thumbnail. The move needs that work and a scanned test document. Decision 26 made the move.
 
 ## 7. The engine is pinned by hash (2026-12-25)
 
@@ -139,3 +139,13 @@ The owner wanted to know how long people stay and whether they use the app, with
 - **LibreOffice makes no bookmarks.** It would add "Slide 1", "Slide 2" and the name of every sheet, which nobody put there. The headings of a Word file are lost as bookmarks with them.
 - **The picture for shared links says what the app does** in the large line, and that files stay on the device in the small one. The owner then asked for a clearer promise than "Your files stay on this device." It is now "Your files are not uploaded. They stay private, on this device.", there and beside the button.
 - **The page may weigh 47 KB, and was 45. A first visit may weigh 445 KB, and was 440.** The question and the bookmarks need the room.
+
+## 26. pdf.js moves to version 6 (2026-12-26)
+
+This replaces decision 6. A scan of 100 pages (A4, 300 dpi, 124 MB) took 23 seconds to show all its pages in Chrome, and now takes less than 4. Version 4 did not use Chrome's own decoder for JPEG, because of faults in Chrome that have been repaired since. Its slow one had to do each picture. The tests had not shown this: Playwright's small Chromium does not count as Chrome for pdf.js, and always was quick.
+
+- **It also corrects a wrong picture.** A photo that a camera had marked as turned was shown turned when it came inside a PDF. The exported file was right.
+- **The app hands pdf.js the two programs that read scans**, for JPEG 2000 and for JBIG2 and fax. They are 325 KB, come when the first such scan is shown, and are kept for offline use.
+- **We take the build called "legacy".** The standard one calls functions that browsers got only months ago. Without them no page has a picture.
+- **Making the pictures of photos smaller was tried and dropped.** In the small Chromium it saved 480 MB for 40 photos. In real Chrome it saved about 50 and had a higher peak.
+- **Memory stays about the same.** With that scan on the board, Chrome's tab holds 370 MB and was 450, and its graphics process holds 510 and was 270.

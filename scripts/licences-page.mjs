@@ -40,6 +40,12 @@ function licencesPage(moduleIds) {
   const parts = {
     app: () => entry('reDeckr, MIT', read('LICENSE')),
     packages: () => [...names].sort().map(packageEntry).join('\n'),
+    pdfjs: () => [
+      ['OpenJPEG', 'OPENJPEG'],
+      ['the JBIG2 reader of PDFium', 'JBIG2'],
+      ['how pdf.js builds OpenJPEG', 'PDFJS_OPENJPEG'],
+      ['how pdf.js builds the JBIG2 reader', 'PDFJS_JBIG2'],
+    ].map(([title, file]) => entry(`Inside pdfjs-dist: ${title}`, read(`node_modules/pdfjs-dist/wasm/LICENSE_${file}`))).join('\n'),
     qpdf: () => entry('Inside qpdf-wasm: qpdf, libjpeg-turbo, zlib, Emscripten', read('licences/inside-qpdf-wasm.txt')),
     font: () => entry('Schibsted Grotesk, SIL Open Font License 1.1', `${FONT}\n\n${read('licences/OFL-1.1.txt')}`),
     letters: () => pin.fonts.map(({ family }) => family).join(', '),

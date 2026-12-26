@@ -16,6 +16,7 @@ const BROWSER = [
   'privacy',
   'provisioning',
   'restricted',
+  'scans',
   'states',
   'unsaved-work',
   'update',

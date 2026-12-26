@@ -14,12 +14,12 @@ const CROSS_ORIGIN_ISOLATION = {
   'Cross-Origin-Embedder-Policy': 'require-corp',
 }
 
-/** What is only fetched when something needs it: pdf.js and its worker, which
- *  draw thumbnails, and qpdf, which opens protected PDFs. Named here rather than
+/** What is only fetched when something needs it: pdf.js, its worker and what it
+ *  reads scans with, which draw thumbnails, and qpdf, which opens protected PDFs. Named here rather than
  *  by path, because what makes them on-demand is what they are for, not where
  *  they happen to live in node_modules. */
 function isOnDemand(name: string): boolean {
-  return name === 'preview' || name.startsWith('pdf.worker') || name.startsWith('qpdf')
+  return name === 'preview' || ['pdf.worker', 'openjpeg', 'jbig2', 'qpdf'].some((start) => name.startsWith(start))
 }
 
 /** Which tier a build artifact belongs in — the whole of the rule. */
