@@ -1,11 +1,13 @@
-import {
-  decodePDFRawStream, PDFBool, PDFDocument, PDFHexString, PDFName, PDFRawStream, type PDFForm, type PDFPage,
-} from 'pdf-lib'
-import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs'
+import { readFile } from 'node:fs/promises'
+import { decodePDFRawStream, PDFDocument, PDFHexString, PDFName, PDFRawStream } from 'pdf-lib'
 import { expect, it } from 'vitest'
 import { addSource, deletePage, emptyAssembly } from '../src/core/assembly'
 import { exportPdf } from '../src/core/export'
+import { embedTrueType } from '../src/form-letters/truetype'
+import { filledForm, lettersOn, PLACE, textField } from './form-files'
 import { loadOrThrow, makePdf } from './helpers'
+
+const NOTO_SANS = new URL('../node_modules/@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf', import.meta.url)
 
 /** Two pages. The second has a field with text and no drawing of it. */
 async function bareForm(text: string): Promise<Uint8Array> {
@@ -24,44 +26,16 @@ it('stops and says why when what was typed in a form cannot be drawn', async () 
   await expect(exportPdf({ ...assembly, pages: deletePage(assembly.pages, 1) })).resolves.toBeInstanceOf(Uint8Array)
 })
 
-/** A form that somebody filled in with a program that stores the answers only.
- *  It asks the reader to draw them, for what is drawn in the file is out of
- *  date. `drawn` is what the file still shows. */
-async function filledForm(fill: (form: PDFForm, page: PDFPage) => void, drawn = ''): Promise<Uint8Array> {
-  const doc = await PDFDocument.load(await makePdf([[300, 400]]))
-  const form = doc.getForm()
-  fill(form, doc.getPage(0))
-  form.acroForm.dict.set(PDFName.of('NeedAppearances'), PDFBool.True)
-  for (const widget of form.getFields().flatMap((field) => field.acroField.getWidgets())) {
-    const text = drawn === '' ? '/Tx BMC EMC' : `/Tx BMC BT /F 12 Tf 2 9 Td (${drawn}) Tj ET EMC`
-    widget.setNormalAppearance(doc.context.register(doc.context.stream(text, {
-      Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 200, 30], Resources: { Font: { F: form.getDefaultFont().ref } },
-    })))
-  }
-  return doc.save({ updateFieldAppearances: false })
-}
-
-/** Every letter that is drawn on the first page, fields included. */
-async function lettersOn(bytes: Uint8Array): Promise<string> {
-  const doc = await getDocument({ data: bytes.slice(), verbosity: 0 }).promise
-  const { fnArray, argsArray } = await (await doc.getPage(1)).getOperatorList()
-  return fnArray.flatMap((fn, index) => (fn === OPS.showText
-    ? (argsArray[index] as [Array<{ unicode?: string } | number>])[0].map((glyph) => (typeof glyph === 'number' ? '' : glyph.unicode ?? ''))
-    : [])).join('')
-}
-
 async function exported(bytes: Uint8Array): Promise<Uint8Array> {
-  return exportPdf(addSource(emptyAssembly(), await loadOrThrow(bytes, 'form.pdf')))
+  return exportPdf(addSource(emptyAssembly(), await loadOrThrow(bytes, 'form.pdf')), undefined, async (document) => (
+    embedTrueType(document, new Uint8Array(await readFile(NOTO_SANS)), 'NotoSans-Regular')))
 }
 
-const PLACE = { x: 20, y: 40, width: 200, height: 30 }
-
-function textField(form: PDFForm, page: PDFPage, value: string) {
-  const field = form.createTextField('name')
-  field.addToPage(page, PLACE)
-  field.acroField.setValue(PDFHexString.fromText(value))
-  return field
-}
+it.each(['Łódź, Çağrı Şişli', 'Αθήνα, Ελλάδα', 'Київ, Їжак', 'Nguyễn Thị Ánh', 'e\u0301te\u0301'])('draws %s', async (answer) => {
+  const pdf = await exported(await filledForm((form, page) => { textField(form, page, answer) }))
+  expect(await lettersOn(pdf)).toContain(answer.normalize('NFC'))
+  expect(pdf.length, 'only the letters that are used come along').toBeLessThan(60_000)
+})
 
 it('draws the answers of a form that leaves it to the reader', async () => {
   const letters = await lettersOn(await exported(await filledForm((form, page) => {

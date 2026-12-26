@@ -1,5 +1,5 @@
 import type { PDFDict, PDFDocument, PDFObjectCopier, PDFPage, PDFPageLeaf, PDFRef } from 'pdf-lib'
-import { drawFields } from './draw-fields'
+import { drawFields, type FormLetters } from './draw-fields'
 import type { PdfLib } from './pdf-lib'
 import { placeFinder } from './places'
 
@@ -22,11 +22,12 @@ export async function copyPagesInto(
   output: PDFDocument,
   donor: PDFDocument,
   wanted: readonly number[],
+  letters?: FormLetters,
 ): Promise<PDFPage[]> {
   const pages = donor.getPages()
   const chosen = wanted.map((index) => pages[index] as PDFPage)
   const onThem = new Set(chosen.flatMap(annotationsOf).map((annotation) => donor.context.lookup(annotation)))
-  await drawFields(lib, donor, (widget) => onThem.has(widget.dict))
+  await drawFields(lib, donor, (widget) => onThem.has(widget.dict), letters)
   linkToPages(lib, donor, pages, chosen)
   emptyTheRest(lib, donor, pages, new Set(chosen.map((page) => page.ref)))
 

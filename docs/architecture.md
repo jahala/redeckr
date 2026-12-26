@@ -10,7 +10,8 @@ reDeckr is one static page. There is no server, no account and no stored data. T
 | `src/engine/` | Starts LibreOffice with the fonts a document needs, and sends it documents. | `src/core/letters.ts` |
 | `public/engine/office-thread.js` | Runs inside the engine: opens a document, says which text is for which font, and stores it as PDF. | zetajs |
 | `src/unlock/` | Takes the encryption off a PDF that opens without a password. | qpdf, the types of `src/core/` |
-| `src/ui/` | The page: buttons, thumbnails, keyboard, dragging, messages. | `src/core/`, `src/engine/lazy.ts`, `src/unlock/lazy.ts` |
+| `src/form-letters/` | Puts a font into a PDF for form answers with letters that pdf-lib does not have, such as “ł” or “Ж”. | Noto Sans, the types of `src/core/` |
+| `src/ui/` | The page: buttons, thumbnails, keyboard, dragging, messages. | `src/core/`, `src/engine/lazy.ts`, `src/unlock/lazy.ts`, `src/form-letters/lazy.ts` |
 | `src/sw.js` | Keeps the app working offline. | nothing |
 
 The app is put together in one place, `src/ui/main.ts`. All state that changes lives there too: the pages, what is being dragged, and what the app is busy with.
@@ -20,7 +21,7 @@ The app is put together in one place, `src/ui/main.ts`. All state that changes l
 1. `src/core/load.ts` looks at the first bytes of a file to see what it is. It answers with a source, or with a reason a person can read. It never throws. It opens a PDF with `src/core/open-pdf.ts`, as the export does later, so both find the same pages. A PDF that is encrypted and opens without a password goes through qpdf, which is passed in as a parameter like the converter below.
 2. An office file goes through a converter first. The converter is passed in as a parameter, so the core does not know that LibreOffice exists. For a spreadsheet, `src/core/spreadsheet.ts` first turns or scales a page that is too narrow for what will be printed ([wide sheets](findings/wide-sheets.md)).
 3. `src/core/assembly.ts` holds one list of pages. The order on screen, the order in the list and the order in the file are the same thing.
-4. `src/core/export.ts` walks that list. It copies PDF pages as they are and never draws them again. `src/core/copy-pages.ts` sees to it that a page brings nothing from the pages that were removed, and that links lead to the pages that stay. `src/core/outline.ts` takes over the bookmarks of those pages. Both ask `src/core/places.ts` where a link or a bookmark leads. Form fields whose drawing is missing or out of date are drawn before the copy (`src/core/draw-fields.ts`). An image gets a page of its own (`src/core/image-page.ts`): upright, one pixel to one point, and never larger than A4.
+4. `src/core/export.ts` walks that list. It copies PDF pages as they are and never draws them again. `src/core/copy-pages.ts` sees to it that a page brings nothing from the pages that were removed, and that links lead to the pages that stay. `src/core/outline.ts` takes over the bookmarks of those pages. Both ask `src/core/places.ts` where a link or a bookmark leads. Form fields whose drawing is missing or out of date are drawn before the copy (`src/core/draw-fields.ts`), in Helvetica or in a font that is passed in as a parameter. An image gets a page of its own (`src/core/image-page.ts`): upright, one pixel to one point, and never larger than A4.
 
 ## What is downloaded, and when
 
@@ -32,6 +33,7 @@ The build is split by when a visitor needs each part.
 | `/lazy/` | pdf.js, which draws thumbnails | when the first thumbnail is drawn | yes |
 | `/lazy/` | what pdf.js reads scans with: JPEG 2000, JBIG2 and fax | when the first such scan is shown | yes |
 | `/lazy/` | qpdf, which opens protected PDFs | when the first one is added | yes |
+| `/lazy/` | Noto Sans, for answers in forms | when a PDF is exported with an answer that needs it | yes |
 | `/engine/lowa/` | LibreOffice | when the first office file is added, after the page has asked | yes |
 | `/engine/` | zetajs, the office thread | with LibreOffice | yes |
 | `/engine/fonts/` | letters that LibreOffice has none of | when a document needs them | yes |

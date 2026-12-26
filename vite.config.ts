@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
+import { deflateSync, inflateSync } from 'node:zlib'
 import { minifySync } from 'rolldown/utils'
 import { defineConfig, type Plugin } from 'vite'
 import { licences } from './scripts/licences-page.mjs'
@@ -15,11 +16,12 @@ const CROSS_ORIGIN_ISOLATION = {
 }
 
 /** What is only fetched when something needs it: pdf.js, its worker and what it
- *  reads scans with, which draw thumbnails, and qpdf, which opens protected PDFs. Named here rather than
- *  by path, because what makes them on-demand is what they are for, not where
- *  they happen to live in node_modules. */
+ *  reads scans with, which draw thumbnails, qpdf, which opens protected PDFs, and
+ *  the font for answers in forms. Named here rather than by path, because what
+ *  makes them on-demand is what they are for, not where they happen to live in
+ *  node_modules. */
 function isOnDemand(name: string): boolean {
-  return name === 'preview' || ['pdf.worker', 'openjpeg', 'jbig2', 'qpdf'].some((start) => name.startsWith(start))
+  return name === 'preview' || ['pdf.worker', 'openjpeg', 'jbig2', 'qpdf', 'noto-sans', 'NotoSans'].some((start) => name.startsWith(start))
 }
 
 /** Which tier a build artifact belongs in — the whole of the rule. */
@@ -82,16 +84,23 @@ function leanPage(): Plugin {
   }
 }
 
-/** Leave out the measurements of the fonts that pdf-lib can write with and reDeckr
- *  never does. The only text reDeckr draws is a form field that stores none
- *  (src/core/copy-pages.ts), and that is in Helvetica. */
+/** Leave out what pdf-lib knows of fonts that reDeckr never writes with: their
+ *  measurements, and the lists of what is in the two that hold signs. The only
+ *  text reDeckr draws is in a form field (src/core/draw-fields.ts), in Helvetica
+ *  or in a font of its own. */
 function onlyHelvetica(): Plugin {
   return {
     name: 'only-helvetica',
     apply: 'build',
     load: {
-      filter: { id: /@pdf-lib\/standard-fonts\/.*\/(?!Helvetica\.|all-encodings\.)[^/]+\.compressed\.json$/ },
-      handler: () => '""',
+      filter: { id: /@pdf-lib\/standard-fonts\/.*\/(?!Helvetica\.)[^/]+\.compressed\.json$/ },
+      handler(id) {
+        if (!id.endsWith('/all-encodings.compressed.json')) return '""'
+        const all: unknown = JSON.parse(inflateSync(Buffer.from(JSON.parse(readFileSync(id, 'utf8')) as string, 'base64')).toString())
+        const { win1252 } = all as { readonly win1252: object }
+        const kept = JSON.stringify({ symbol: {}, zapfdingbats: {}, win1252 })
+        return JSON.stringify(deflateSync(kept, { level: 9 }).toString('base64'))
+      },
     },
   }
 }

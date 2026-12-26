@@ -10,6 +10,7 @@ import {
 import { OFFICE_EXTENSIONS, officeFormatOf, officeProgramOf, type OfficeConverter } from '../core/office'
 import type { Assembly, Loaded, LoadFailure, PageRef, Source } from '../core/types'
 import { convertOfficeToPdf } from '../engine/lazy'
+import { formLetters } from '../form-letters/lazy'
 import { unlockPdf } from '../unlock/lazy'
 import { countVisit } from './count'
 import { kbdStep, type Grip, type KbdStep } from './kbd'
@@ -683,7 +684,7 @@ exportButton.addEventListener('click', () => {
     showProgress(exporting)
     // Time for the browser to draw it.
     await new Promise((resolve) => { setTimeout(resolve) })
-  }))
+  }, formLetters))
     .then((bytes) => {
       const url = URL.createObjectURL(
         new Blob([bytes as BlobPart], { type: 'application/pdf' }),

@@ -40,8 +40,9 @@ it('holds what the converter asks for: its licences, its source and that it has 
   expect(enginePin.fonts.filter(({ family }) => !page.includes(family))).toEqual([])
 })
 
-it('holds the licence of the typeface', async () => {
+it('holds the licences of the typefaces', async () => {
   expect(page).toContain('Copyright 2023 The Schibsted-Grotesk Project Authors')
+  expect(page).toContain('Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)')
 })
 
 it('carries the name reDeckr, and no older one, in everything that is built', () => {

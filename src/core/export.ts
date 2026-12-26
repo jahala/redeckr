@@ -1,5 +1,6 @@
 import type { PDFPage, PDFRef } from 'pdf-lib'
 import { copyPagesInto } from './copy-pages'
+import type { FormLetters } from './draw-fields'
 import { addImagePage, embedImage, type EmbeddedImage } from './image-page'
 import { openPdf } from './open-pdf'
 import { readOutline, writeOutline, type Chapter } from './outline'
@@ -40,10 +41,12 @@ function applyExtraRotation(
  *  follow their pages (src/core/outline.ts).
  *
  *  `onProgress` is told how many pages have been taken over, after each file.
- *  The work goes on when it returns, so it can give a browser time to draw. */
+ *  The work goes on when it returns, so it can give a browser time to draw.
+ *  `letters` is asked for when a form has an answer that pdf-lib cannot write. */
 export async function exportPdf(
   assembly: Assembly,
   onProgress: (done: number) => Promise<void> = async () => {},
+  letters?: FormLetters,
 ): Promise<Uint8Array> {
   const lib = await pdfLib()
   const { PDFDocument, degrees } = lib
@@ -62,7 +65,7 @@ export async function exportPdf(
     if (source.kind === 'pdf') {
       const document = await openPdf(lib, source.bytes)
       outlines.set(source.id, { chapters: readOutline(lib, document), places: new Map() })
-      copiesBySource.set(source.id, await copyPagesInto(lib, output, document, indices))
+      copiesBySource.set(source.id, await copyPagesInto(lib, output, document, indices, letters))
     } else {
       images.set(source.id, await embedImage(lib, output, source))
     }
