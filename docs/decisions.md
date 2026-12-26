@@ -131,7 +131,7 @@ Measured in Chromium on one laptop, with pictures of 6000 by 8000 pixels, before
 
 ## 25. Use is counted, bookmarks stay, and the big download asks first (2026-12-26)
 
-The owner wanted to know how long people stay and whether they use the app, without cookies. For that and three other open choices they asked for a second look, which was done [with Jev](research/2026-12-26-jev-four-choices.md). They said "go" to all four.
+The owner wanted to know how long people stay and whether they use the app, without cookies. For that and three other open choices they asked for a second look, which was done [with Jev](research/2026-12-26-jev-four-choices.md). They said "go" to all four, tried them in the working app, and said "looks good, continue".
 
 - **Four things are counted**: visits, time on the page, files added and PDFs saved. The time is told in three steps, at 10 seconds, 1 minute and 5 minutes, because a phone often gives a page no chance to say that it is being closed. Time behind another tab does not count. Files are told as "some were added", with no number, name or kind. The footer names all four.
 - **The page asks before it downloads the converter.** 83 MB can cost money on a phone. A Cancel button would only have helped after it had begun. The other files are added whatever the answer, and a file that was left out is not shown as an error. After a yes the page does not ask again.
