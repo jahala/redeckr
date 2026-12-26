@@ -17,6 +17,7 @@ import {
   type ServedApp,
 } from './app-harness'
 import { makePdf } from './helpers'
+import { docx } from './word-files'
 
 const FILES = [
   '/engine/zeta/zetaHelper.js',
@@ -26,6 +27,7 @@ const FILES = [
   '/engine/lowa/soffice.wasm.1',
   '/engine/lowa/soffice.wasm.3',
   '/engine/office-thread.js',
+  '/engine/fonts/NotoSansThai-Regular.ttf',
 ]
 
 let app: ServedApp
@@ -65,10 +67,10 @@ it.each([['with', 'allow'], ['without', 'block']] as const)('gives a message for
     const page = await tab(serviceWorkers)
     cut = file
     broken = 0
-    await addFiles(page, [await corpusFile('memo.docx')])
+    await addFiles(page, [droppedFile('thai.docx', docx(['ภาษาไทย']))])
     cut = null
     expect(broken, `${file} was asked for`).toBeGreaterThan(0)
-    expect(await refusals(page), file).toEqual([expect.stringMatching(/^memo\.docx could not be converted.*could not be downloaded.*add the file again/)])
+    expect(await refusals(page), file).toEqual([expect.stringMatching(/^thai\.docx could not be converted.*could not be downloaded.*add the file again/)])
     expect(await tileCount(page), 'what was on the board stays').toBe(1)
     expect(await page.locator('.engine-frame').count(), 'nothing of the failed start is left').toBe(0)
     await page.context().close()

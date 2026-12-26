@@ -30,6 +30,7 @@ const ENGINE = [
   'import-xlsx',
   'interrupted-download',
   'lazy',
+  'letters-office',
   'oom',
   'other-browsers',
   'pages-office',

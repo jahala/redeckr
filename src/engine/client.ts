@@ -11,42 +11,57 @@
  *                                  two large files compressed and in pieces
  *    /engine/zeta/zetaHelper.js    the MIT zetajs wrapper (copied)
  *    /engine/office-thread.js      this app's UNO code, run inside the engine
- *    /engine/engine.json           the sizes of the pieces; written last, so its
- *                                  presence means the rest
+ *    /engine/fonts/                letters that LibreOffice has none of, for the
+ *                                  documents that need them (downloaded)
+ *    /engine/engine.json           the sizes of the pieces and what each font can
+ *                                  draw; written last, so its presence means the
+ *                                  rest
  *  All but the office thread are put there by `node scripts/fetch-engine.mjs`.
  *
  *  LibreOffice runs in a frame of its own that nobody sees. When it runs out of
  *  memory, or a part of it cannot be downloaded, it stops for good and says so
  *  only as an error event in the window it lives in. A frame has its own window,
  *  so every such error is known to be the engine's, and taking the frame away
- *  takes its threads and its memory along. The next file then gets a new one. */
+ *  takes its threads and its memory along. The next file then gets a new one.
+ *
+ *  LibreOffice looks for fonts once, when it starts. So a document that needs
+ *  other fonts than the one before it gets a new LibreOffice too. */
 
+import { fontsFor, writingIn, type Choice, type Font, type Ranges } from '../core/letters'
 import { claimMemory, raiseLimit } from './memory'
 
 /** Written out in full, because an address in the frame is not relative to this
  *  page. */
 const ENGINE = new URL('engine/', location.href).href
 
-/** What engine.json says: which files are cut into pieces, and their sizes. */
 type Pieces = Readonly<Record<string, readonly number[]>>
+
+/** What engine.json says. */
+type Installed = {
+  /** Which files are cut into pieces, and their sizes. */
+  readonly pieces: Pieces
+  /** What LibreOffice can draw by itself. */
+  readonly covers: Ranges
+  readonly fonts: readonly Font[]
+}
 
 /** Stop with words a person can act on when the engine is not there to start.
  *  The body is read, not just the status, because some hosts answer an unknown
  *  address with a page. */
-async function requireEngine(): Promise<Pieces> {
+async function requireEngine(): Promise<Installed> {
   let response: Response
   try {
     response = await fetch(`${ENGINE}engine.json`)
   } catch (error) {
     throw new Error(NOT_DOWNLOADED, { cause: error })
   }
-  const installed: { pieces: Pieces } | null = response.ok ? await response.json().catch(() => null) : null
+  const installed: Installed | null = response.ok ? await response.json().catch(() => null) : null
   if (installed === null) {
     throw new Error('this copy of the app has no office converter yet.'
       + ' Run “node scripts/fetch-engine.mjs” in the project folder, restart the app,'
       + ' then add the file again.')
   }
-  return installed.pieces
+  return installed
 }
 
 /** Threads need a page that is cross-origin isolated. Where the host does not see
@@ -77,6 +92,7 @@ type ZetaHelper = {
     onAbort?: (what: unknown) => void
     locateFile: (name: string, folder: string) => string
     wasmMemory?: WebAssembly.Memory
+    preRun?: (() => void)[]
     instantiateWasm?: (imports: WebAssembly.Imports, done: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void) => object
   }
   readonly thrPort: {
@@ -92,11 +108,16 @@ type ZetaHelper = {
 
 type EngineWindow = Window & {
   readonly WebAssembly: typeof WebAssembly
+  readonly structuredClone: typeof structuredClone
+  /** The files of LibreOffice, from just before it starts. */
+  readonly FS: ZetaHelper['FS'] & { mkdirTree(path: string): void }
   readonly ZetaHelperMain?: new (threadJs: string, options: object) => ZetaHelper
 }
 
 type Engine = {
   readonly helper: ZetaHelper
+  /** The names of the fonts it was given. */
+  readonly fonts: string
   /** Hears every answer of the office thread. */
   readonly listeners: Set<(message: ThreadMessage) => void>
   /** Never resolves. Rejects when the engine has stopped for good. */
@@ -144,24 +165,33 @@ async function drawsInWorker(): Promise<boolean> {
   }
 }
 
+/** Font files by name. */
+type Letters = ReadonlyArray<readonly [name: string, bytes: Uint8Array]>
+
+const namesOf = (fonts: readonly Font[]): string => fonts.map(({ name }) => name).sort().join()
+
 /** The parts of LibreOffice that this app fetches itself. soffice.js would do
  *  it, and it does not always look whether the answer came whole: the engine
  *  then waits for ever. Here a broken download is an error like any other. */
-function download(pieces: Pieces, onProgress: Progress) {
-  const all = Object.values(pieces).flat().reduce((sum, bytes) => sum + bytes, 0)
+function download(pieces: Pieces, fonts: readonly Font[], onProgress: Progress) {
+  const all = [...Object.values(pieces).flat(), ...fonts.map(({ bytes }) => bytes)].reduce((sum, bytes) => sum + bytes, 0)
   let arrived = 0
-  const get = async (name: string): Promise<ReadableStream<Uint8Array<ArrayBuffer>>> => {
-    const response = await fetch(`${ENGINE}lowa/${name}`)
-    if (!response.ok || response.body === null) throw new Error(`${name} answered ${response.status}`)
-    return response.body
+  const count = (bytes: number): void => {
+    arrived += bytes
+    onProgress(Math.min(arrived, all), all)
   }
+  const ask = async (path: string): Promise<Response & { readonly body: ReadableStream<Uint8Array<ArrayBuffer>> }> => {
+    const response = await fetch(`${ENGINE}${path}`)
+    if (!response.ok || response.body === null) throw new Error(`${path} answered ${response.status}`)
+    return response as Response & { readonly body: ReadableStream<Uint8Array<ArrayBuffer>> }
+  }
+  const get = async (name: string): Promise<ReadableStream<Uint8Array<ArrayBuffer>>> => (await ask(`lowa/${name}`)).body
   const open = async (name: string): Promise<ReadableStream<Uint8Array<ArrayBuffer>>> => {
     const sizes = pieces[name]
     if (sizes === undefined) return get(name)
     const { readable, writable } = new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
       transform(chunk, controller) {
-        arrived += chunk.length
-        onProgress(Math.min(arrived, all), all)
+        count(chunk.length)
         controller.enqueue(chunk)
       },
     })
@@ -176,6 +206,11 @@ function download(pieces: Pieces, onProgress: Progress) {
     return readable.pipeThrough(new DecompressionStream('gzip'))
   }
   return {
+    letters: async (): Promise<Letters> => Promise.all(fonts.map(async ({ name }) => {
+      const bytes = new Uint8Array(await (await ask(`fonts/${name}`)).arrayBuffer())
+      count(bytes.length)
+      return [name, bytes] as const
+    })),
     /** The program, compiled while it arrives. */
     async compile(wasm: typeof WebAssembly, imports: WebAssembly.Imports): Promise<WebAssembly.WebAssemblyInstantiatedSource> {
       const body = (await open('soffice.wasm')).pipeThrough(raiseLimit())
@@ -188,6 +223,13 @@ function download(pieces: Pieces, onProgress: Progress) {
   }
 }
 
+/** The program, once it has been compiled. Compiling it is most of the work of
+ *  starting, and the next LibreOffice in this tab can use the same one. */
+let program: WebAssembly.Module | null = null
+
+/** Where LibreOffice looks for fonts. */
+const FONTS = '/instdir/share/fonts/truetype'
+
 /** Tell `stop` about every error in the engine's window. Capture, because a
  *  script that cannot be loaded only tells its element.
  *
@@ -197,15 +239,18 @@ function hearEveryError(inside: EngineWindow, stop: (cause: unknown) => void): v
   inside.addEventListener('error', stop, true)
 }
 
-async function boot(onProgress: Progress): Promise<Engine> {
-  if (!crossOriginIsolated) throw new Error(NOT_ISOLATED)
-  if (!await drawsInWorker()) throw new Error(NO_WEBGL)
-  const pieces = await requireEngine()
+/** Start a LibreOffice that has these fonts, in the place of the one before. */
+async function boot({ pieces }: Installed, fonts: readonly Font[], onProgress: Progress): Promise<Engine> {
   // What was fetched before comes from the cache, in no time worth reporting.
-  // The last piece of the program is the last thing to arrive.
+  // The last piece of the program is the last thing to arrive. A font by itself
+  // is small, and arrives while the page says that it is converting.
   const last = `${ENGINE}lowa/soffice.wasm.${pieces['soffice.wasm']?.length}`
-  const kept = await caches.match(last) !== undefined
-  const files = download(pieces, kept ? () => {} : onProgress)
+  const kept = program !== null || await caches.match(last) !== undefined
+  const files = download(pieces, fonts, kept ? () => {} : onProgress)
+  const letters = await files.letters().catch((error: unknown) => { throw new Error(NOT_DOWNLOADED, { cause: error }) })
+  // Two would need twice the memory.
+  current?.remove()
+  current = null
   const { frame, inside } = await openFrame()
   let stop = (_cause: unknown): void => {}
   const stopped = new Promise<never>((_resolve, reject) => {
@@ -229,12 +274,24 @@ async function boot(onProgress: Progress): Promise<Engine> {
     )))
     const { locateFile } = helper.Module
     helper.Module.locateFile = (name, folder) => data.get(name) ?? locateFile(name, folder)
+    helper.Module.preRun = [() => {
+      inside.FS.mkdirTree(FONTS) // LibreOffice's own files come later.
+      for (const [name, bytes] of letters) inside.FS.writeFile(`${FONTS}/${name}`, bytes)
+    }]
     helper.Module.instantiateWasm = (imports, done) => {
-      files.compile(inside.WebAssembly, imports).then(({ instance, module }) => done(instance, module), stop)
+      // Each window has its own kind of module, and LibreOffice takes only its own.
+      const compiled = program === null ? null : inside.structuredClone(program)
+      const ready = compiled === null
+        ? files.compile(inside.WebAssembly, imports)
+        : inside.WebAssembly.instantiate(compiled, imports).then((instance) => ({ instance, module: compiled }))
+      ready.then(({ instance, module }) => {
+        program = module
+        done(instance, module)
+      }).catch(stop)
       return {} // "The exports come later", in the words of soffice.js.
     }
     const listeners: Engine['listeners'] = new Set()
-    const engine: Engine = { helper, listeners, stopped, remove: () => frame.remove() }
+    const engine: Engine = { helper, fonts: namesOf(fonts), listeners, stopped, remove: () => frame.remove() }
     helper.start(() => {
       helper.thrPort.onmessage = (event) => { for (const listener of listeners) listener(event.data) }
     })
@@ -263,55 +320,94 @@ async function answer(engine: Engine, isMine: (message: ThreadMessage) => boolea
   }
 }
 
-/** The engine that is running or starting. Started once, and again after it has
- *  stopped. */
-let current: Promise<Engine> | null = null
+/** The engine that is running. The page reads one file at a time, so nothing is
+ *  ever converted while another one starts. */
+let current: Engine | null = null
 
-function engine(onProgress: Progress): Promise<Engine> {
-  current ??= boot(onProgress).catch((error: unknown) => {
-    current = null
-    throw error
-  })
-  return current
+/** What engine.json said, once there was one. */
+let installed: Installed | null = null
+
+/** Everything that has to be true before it makes sense to fetch the engine. */
+async function look(): Promise<Installed> {
+  if (!crossOriginIsolated) throw new Error(NOT_ISOLATED)
+  if (!await drawsInWorker()) throw new Error(NO_WEBGL)
+  return requireEngine()
 }
 
 let nextJobId = 0
 
+/** Have LibreOffice open a document, draw some of it in fonts of ours, and store
+ *  it, as a PDF, as an OpenDocument file, or as both. `extension` matters:
+ *  LibreOffice's type detection uses it to choose an import filter. */
+async function store<Kind extends 'pdf' | 'open'>(
+  engine: Engine,
+  bytes: Uint8Array,
+  extension: string,
+  kinds: readonly Kind[],
+  choices: readonly Choice[] = [],
+): Promise<Record<Kind, Uint8Array>> {
+  const { FS, thrPort } = engine.helper
+  nextJobId += 1
+  const id = nextJobId
+  const from = `/tmp/in-${id}${extension}`
+  const paths = kinds.map((kind) => [kind, `/tmp/out-${id}.${kind}`] as const)
+
+  let result: ThreadMessage
+  try {
+    FS.writeFile(from, bytes)
+    const reply = answer(engine, (message) => message.cmd !== 'engine-ready' && message.id === id)
+    const fonts = choices.map(({ font: { family }, pattern, kind }) => ({ family, pattern, kind }))
+    thrPort.postMessage({ cmd: 'convert', id, from, fonts, ...Object.fromEntries(paths) })
+    result = await reply
+  } catch (error) {
+    engine.remove()
+    current = null
+    throw new Error(STOPPED, { cause: error })
+  }
+  FS.unlink(from)
+  if (result.cmd === 'convert-failed') throw new Error(UNREADABLE, { cause: result.message })
+  return Object.fromEntries(paths.map(([kind, path]) => {
+    // A copy, because the frame has a Uint8Array of its own that pdf-lib does not
+    // take for one.
+    const stored = new Uint8Array(FS.readFile(path))
+    FS.unlink(path)
+    return [kind, stored]
+  })) as Record<Kind, Uint8Array>
+}
+
 /**
- * Convert one office document to PDF inside the tab. `name` matters: its
- * extension is what LibreOffice's type detection uses to choose an import
- * filter, so the file keeps its extension on the way into the engine's
- * filesystem. `onProgress` hears of the engine's own download, when there is one.
+ * Convert one office document to PDF inside the tab, with the fonts that it
+ * needs and no others, so that a file always comes out the same, whatever was
+ * converted before it. `onProgress` hears of the engine's own download, when
+ * there is one.
  */
 export async function convertWithEngine(
   bytes: Uint8Array,
   name: string,
   onProgress: Progress,
 ): Promise<Uint8Array> {
-  const running = await engine(onProgress)
-  const { FS, thrPort } = running.helper
-  nextJobId += 1
-  const id = nextJobId
-  const dot = name.lastIndexOf('.')
-  const from = `/tmp/in-${id}${dot === -1 ? '' : name.slice(dot)}`
-  const to = `/tmp/out-${id}.pdf`
-
-  let result: ThreadMessage
-  try {
-    FS.writeFile(from, bytes)
-    const reply = answer(running, (message) => message.cmd !== 'engine-ready' && message.id === id)
-    thrPort.postMessage({ cmd: 'convert', id, from, to })
-    result = await reply
-  } catch (error) {
-    running.remove()
-    current = null
-    throw new Error(STOPPED, { cause: error })
+  installed ??= await look()
+  const { covers, fonts } = installed
+  const having = async (wanted: readonly Font[]): Promise<Engine> => {
+    if (current?.fonts !== namesOf(wanted)) current = await boot(installed as Installed, wanted, onProgress)
+    return current as Engine
   }
-  FS.unlink(from)
-  if (result.cmd === 'convert-failed') throw new Error(UNREADABLE, { cause: result.message })
-  // A copy, because the frame has a Uint8Array of its own that pdf-lib does not
-  // take for one.
-  const pdf = new Uint8Array(FS.readFile(to))
-  FS.unlink(to)
-  return pdf
+  const dot = name.lastIndexOf('.')
+  const extension = dot === -1 ? '' : name.slice(dot)
+
+  let writing = await writingIn(bytes)
+  let early: Uint8Array | null = null
+  if (writing === null) {
+    // This app cannot read the older formats, and LibreOffice can. It stores the
+    // PDF in the same go, because most documents need no other font.
+    const engine = current ?? await having([])
+    const { pdf, open } = await store(engine, bytes, extension, ['pdf', 'open'])
+    writing = await writingIn(open)
+    if (writing === null) throw new Error(UNREADABLE)
+    if (engine.fonts === '') early = pdf
+  }
+  const choices = fontsFor(writing, covers, fonts)
+  if (choices.length === 0 && early !== null) return early
+  const engine = await having(choices.map(({ font }) => font))
+  return (await store(engine, bytes, extension, ['pdf'], choices)).pdf
 }

@@ -96,7 +96,8 @@ export async function withPart(
 export async function holdsText(bytes: Uint8Array, text: string): Promise<boolean> {
   const doc = await PDFDocument.load(bytes)
   const all = doc.context.enumerateIndirectObjects().map(([, object]) => (
-    object instanceof PDFRawStream
+    // pdf-lib does not unpack a photo, and there is no text in one.
+    object instanceof PDFRawStream && !object.dict.toString().includes('/DCTDecode')
       ? `${object.dict.toString()} ${Buffer.from(decodePDFRawStream(object).decode()).toString('latin1')}`
       : object.toString()
   )).join('\n')

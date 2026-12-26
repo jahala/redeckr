@@ -4,6 +4,6 @@
     "lib": ["ES2023", "WebWorker"],
     "types": []
   },
-  "include": ["src/sw.js", "src/sw.d.ts", "public/engine/office-thread.js"],
+  "include": ["src/sw.js", "src/versions.d.ts", "public/engine/office-thread.js"],
   "exclude": []
 }

@@ -53,16 +53,16 @@
         const id = nextId++
         const ext = name.includes('.') ? name.slice(name.lastIndexOf('.')) : ''
         const from = `/tmp/in-${id}${ext}`
-        const to = `/tmp/out-${id}.pdf`
+        const pdf = `/tmp/out-${id}.pdf`
         zHM.FS.writeFile(from, toBytes(base64))
         await new Promise((resolve, reject) => {
           pending.set(id, { resolve, reject })
-          zHM.thrPort.postMessage({ cmd: 'convert', id, from, to })
+          zHM.thrPort.postMessage({ cmd: 'convert', id, from, pdf })
         })
-        const pdf = zHM.FS.readFile(to)
+        const bytes = zHM.FS.readFile(pdf)
         zHM.FS.unlink(from)
-        zHM.FS.unlink(to)
-        return toBase64(pdf)
+        zHM.FS.unlink(pdf)
+        return toBase64(bytes)
       }
     </script>
   </body>

@@ -27,7 +27,7 @@ function missingPaths(doc: string, text: string): string[] {
     .map(([, target = '']) => target)
     .filter((target) => !existsSync(join(root, target)))
     // Put there by scripts/fetch-engine.mjs, so a fresh clone does not have it.
-    .filter((target) => !/^public\/engine\/(lowa|zeta|engine\.json)/.test(target))
+    .filter((target) => !/^public\/engine\/(lowa|fonts|zeta|engine\.json)/.test(target))
   return [...links, ...named].map((target) => `${doc} names ${target}`)
 }
 
@@ -74,9 +74,19 @@ it('the public site gets the two headers that the converter needs', () => {
 })
 
 it('the engine is not committed', () => {
-  const isEngine = (path: string): boolean => enginePin.files.some(({ name }) => (path.split('/').at(-1) ?? '').startsWith(name))
+  const isEngine = (path: string): boolean =>
+    [...enginePin.files, ...enginePin.fonts].some(({ name }) => (path.split('/').at(-1) ?? '').startsWith(name))
   expect(isEngine('dist/engine/lowa/soffice.wasm.1')).toBe(true)
+  expect(isEngine('dist/engine/fonts/NotoSansThai-Regular.ttf')).toBe(true)
   expect(files.filter(isEngine)).toEqual([])
+})
+
+it('no script is hidden from the type checker', () => {
+  // TypeScript reads name.d.ts in the place of name.js, and then never looks at
+  // the script.
+  const hidden = (paths: readonly string[]): string[] => paths.filter((path) => paths.includes(path.replace(/\.js$/, '.d.ts')) && path.endsWith('.js'))
+  expect(hidden(['src/a.js', 'src/a.d.ts', 'src/b.js'])).toEqual(['src/a.js'])
+  expect(hidden(files)).toEqual([])
 })
 
 it('the core knows nothing of the page or the engine', () => {
