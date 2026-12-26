@@ -223,3 +223,17 @@ export async function deckWithPictures(pictures: readonly Uint8Array[]): Promise
   const added = await Promise.all(pictures.map((picture, index) => deflatedEntry(`ppt/media/picture${index}.png`, picture)))
   return writeZip([...entries, ...added])
 }
+
+/** A bookmark: its title, the page it leads to, from 0, and those under it. */
+export type Chapter = readonly [title: string, page: number | null, ...under: Chapter[]]
+
+/** The bookmarks of a PDF, as a reader finds them. */
+export async function chaptersOf(bytes: Uint8Array): Promise<Chapter[]> {
+  const doc = await getDocument({ data: bytes.slice() }).promise
+  type Item = Awaited<ReturnType<typeof doc.getOutline>>[number]
+  const read = (items: readonly Item[]): Promise<Chapter[]> => Promise.all(items.map(async ({ title, dest, items: under }) => {
+    const place = Array.isArray(dest) ? (dest as [Parameters<typeof doc.getPageIndex>[0]])[0] : null
+    return [title, place === null ? null : await doc.getPageIndex(place), ...await read(under as Item[])] as const
+  }))
+  return read((await doc.getOutline() as Item[] | null) ?? [])
+}

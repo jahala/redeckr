@@ -25,12 +25,13 @@ const css = zHT.css
 const HIDDEN = new css.beans.PropertyValue({ Name: 'Hidden', Value: true })
 const OVERWRITE = new css.beans.PropertyValue({ Name: 'Overwrite', Value: true })
 
-// LibreOffice makes a bookmark of every slide and sheet, "Slide 1", "Slide 2".
-// The merged PDF has only those that somebody put into a file.
-const NO_BOOKMARKS = new css.beans.PropertyValue({
+// The headings of a text become bookmarks. Slides and sheets get none, for there
+// LibreOffice makes up "Slide 1", "Slide 2" and so on, which nobody wrote.
+/** @param {boolean} wanted */
+const bookmarks = (wanted) => new css.beans.PropertyValue({
   Name: 'FilterData',
   Value: new zetajs.Any(zetajs.type.sequence(zetajs.type.struct(css.beans.PropertyValue)), [
-    new css.beans.PropertyValue({ Name: 'ExportBookmarks', Value: false }),
+    new css.beans.PropertyValue({ Name: 'ExportBookmarks', Value: wanted }),
   ]),
 })
 
@@ -213,7 +214,7 @@ function convert(from, to, fonts) {
       model.storeToURL('file://' + to[kind], [
         OVERWRITE,
         new css.beans.PropertyValue({ Name: 'FilterName', Value: filters[kind] }),
-        ...(kind === 'pdf' ? [NO_BOOKMARKS] : []),
+        ...(kind === 'pdf' ? [bookmarks(is(model, css.text.XTextDocument))] : []),
       ])
     }
   } finally {
