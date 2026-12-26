@@ -1,5 +1,5 @@
 /** A document that needs more memory than the converter has, and a converter that
- *  gets stuck while it starts.
+ *  gets stuck while it starts, or holds up the page.
  *
  *  LibreOffice gets a fixed amount and stops for good when it runs out. The
  *  person must be told in words, and the next document must still convert. */
@@ -132,4 +132,22 @@ it('says what to do when LibreOffice gets stuck every time', async () => {
     'memo.docx could not be converted, because it needs more than the converter can handle in a browser.'
       + ' Open it in the program it was made with, save it as a PDF, and add that.',
   ])
+}, 200_000)
+
+it('does not tell LibreOffice that its window has another size', async () => {
+  const page = await openApp(await app.browser.newContext(), app.origin, () => {
+    if (self === top) return
+    const add = window.addEventListener.bind(window)
+    window.addEventListener = (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+      // The listeners of LibreOffice itself, by the name of its list of them.
+      if (type !== 'resize' || typeof listener !== 'function' || !listener.toString().includes('JSEvents')) return add(type, listener, options)
+      console.info('LibreOffice listens')
+      add(type, () => console.info('LibreOffice hears it'), options)
+    }
+  })
+  const said: string[] = []
+  page.on('console', (message) => { if (message.text().startsWith('LibreOffice')) said.push(message.text()) })
+  await addFiles(page, [await corpusFile('memo.docx')])
+  expect(await refusals(page)).toEqual([])
+  expect(said).toEqual(['LibreOffice listens'])
 }, 200_000)

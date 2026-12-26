@@ -170,3 +170,13 @@ Some forms store an answer without a drawing of it. pdf-lib draws it in Helvetic
 - **pdf-lib asks for a program of 700 KB to do this**, called fontkit. It can lay out every script there is. `src/form-letters/truetype.ts` does it for the scripts that need no laying out: Latin, Greek and Cyrillic.
 - **Answers in Chinese, Arabic, Thai and other scripts are still refused**, unless the form brings a drawing. The message names the field and says what to do.
 - **The limit for a first visit stays at 445 KB.** This was 416 bytes too much. The build now leaves out the lists of two sign fonts in pdf-lib that the app never writes with.
+
+## 30. LibreOffice does not hear that its window has another size (2026-12-26)
+
+In WebKit, which Safari is made of, the whole page stood still once in about 250 starts of LibreOffice. Decision 27 does not help there, because a page that stands still cannot run its clock either.
+
+A sample of the frozen page showed three that wait. The page was inside the event "resize", waiting for a thread of LibreOffice. One thread waited for the page, which WebKit needs in order to give a worker WebGL. Another waited for a lock. zetajs sends that event on every start, so that the picture on the screen fits. Nobody sees that picture here, so LibreOffice no longer gets the event.
+
+- **The ten documents in `tests/corpus/` come out the same**, every pixel of their 18 pages.
+- **The freeze could not be caused on purpose.** Being late with the event, sending it 2000 times a second and changing the size did not do it. So the test holds that the event stays away, and not that the freeze is gone.
+- **Whether this is also why LibreOffice gets stuck in Chrome is not known.** The page went on there, so it may be something else.

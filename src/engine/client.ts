@@ -247,6 +247,14 @@ function hearEveryError(inside: EngineWindow, stop: (cause: unknown) => void): v
   inside.addEventListener('error', stop, true)
 }
 
+/** Keep it from LibreOffice that its window has another size. zetajs says so on
+ *  every start, and nobody sees what LibreOffice draws. It has the page wait for
+ *  one of its threads then. In WebKit we caught a page that waited for ever,
+ *  while a thread waited for the page to give it WebGL. */
+function keepItsSize(inside: EngineWindow): void {
+  inside.addEventListener('resize', (event) => event.stopImmediatePropagation(), true)
+}
+
 /** How long LibreOffice may take to start, in milliseconds, once everything it
  *  needs is there. It takes about four seconds. About one start in a thousand
  *  gets stuck inside LibreOffice, which then never says a word
@@ -300,6 +308,7 @@ async function start(
   })
   stopped.catch(() => {}) // It is looked at when somebody waits for an answer.
   hearEveryError(inside, stop)
+  keepItsSize(inside)
   let clock: ReturnType<typeof setTimeout> | undefined
   try {
     if (inside.ZetaHelperMain === undefined) throw new Error('zetaHelper.js did not load')
