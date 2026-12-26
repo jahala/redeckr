@@ -184,6 +184,7 @@ export async function refusals(page: Page): Promise<string[]> {
  *  traffic from the very first request. */
 export async function visitApp(page: Page, origin: string): Promise<void> {
   page.on('pageerror', (error) => console.error(`page error: ${error.message}`))
+  page.on('console', (message) => { if (message.text().startsWith('The converter stopped')) console.error(message.text()) })
   await page.goto(`${origin}/`, { waitUntil: 'load' })
   // The app's first render writes the phase, so it is the app saying it runs.
   await page.waitForFunction(() => document.body.dataset.phase !== undefined)

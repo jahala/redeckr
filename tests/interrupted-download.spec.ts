@@ -65,10 +65,13 @@ it.each([['with', 'allow'], ['without', 'block']] as const)('gives a message for
   for (const file of FILES) {
     // A tab of its own, because what arrived whole is kept and not asked for again.
     const page = await tab(serviceWorkers)
+    const reasons: string[] = []
+    page.on('console', (message) => { if (message.type() === 'warning') reasons.push(message.text()) })
     cut = file
     broken = 0
     await addFiles(page, [droppedFile('thai.docx', docx(['ภาษาไทย']))])
     cut = null
+    expect(reasons.join('\n'), `the console says why, for ${file}`).toMatch(/^The converter stopped: \S/m)
     expect(broken, `${file} was asked for`).toBeGreaterThan(0)
     expect(await refusals(page), file).toEqual([expect.stringMatching(/^thai\.docx could not be converted.*could not be downloaded.*add the file again/)])
     expect(await tileCount(page), 'what was on the board stays').toBe(1)
