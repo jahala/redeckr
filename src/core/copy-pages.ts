@@ -1,5 +1,6 @@
 import type { PDFDict, PDFDocument, PDFObjectCopier, PDFPage, PDFPageLeaf, PDFRef } from 'pdf-lib'
 import type { PdfLib } from './pdf-lib'
+import { placeFinder } from './places'
 
 /** What a form field on a page may have written on a node above it. */
 const INHERITED_BY_FIELDS = ['FT', 'Ff', 'V', 'DV', 'DA', 'Q', 'MaxLen', 'Opt']
@@ -12,9 +13,9 @@ const INHERITED_BY_FIELDS = ['FT', 'Ff', 'V', 'DV', 'DA', 'Q', 'MaxLen', 'Opt']
  *  first. The donor is changed by this: pass a document parsed for the purpose.
  *
  *  Pages are copied by reference, so a link from one wanted page to another
- *  leads to the copy in the new document. The copies are returned in the order
- *  asked for; the caller adds them. `lib` is a parameter because pdf-lib
- *  arrives on demand (src/core/pdf-lib.ts). */
+ *  leads to the copy in the new document, and one to an unwanted page nowhere.
+ *  The copies are returned in the order asked for; the caller adds them. `lib`
+ *  is a parameter because pdf-lib arrives on demand (src/core/pdf-lib.ts). */
 export async function copyPagesInto(
   lib: PdfLib,
   output: PDFDocument,
@@ -24,6 +25,7 @@ export async function copyPagesInto(
   const pages = donor.getPages()
   const chosen = wanted.map((index) => pages[index] as PDFPage)
   await drawBareFields(lib, donor, chosen)
+  linkToPages(lib, donor, pages, chosen)
   emptyTheRest(lib, donor, pages, new Set(chosen.map((page) => page.ref)))
 
   const copier = lib.PDFObjectCopier.for(donor.context, output.context)
@@ -45,6 +47,20 @@ function leafAt(lib: PdfLib, document: PDFDocument, ref: PDFRef): PDFPageLeaf {
   const leaf = document.context.lookup(ref)
   if (!(leaf instanceof lib.PDFPageLeaf)) throw new TypeError(`object ${ref.objectNumber} is not a page`)
   return leaf
+}
+
+/** Have every link say the page it leads to. Many name it, and the list that
+ *  explains the names does not travel with the pages. */
+function linkToPages(lib: PdfLib, donor: PDFDocument, pages: readonly PDFPage[], chosen: readonly PDFPage[]): void {
+  const placeOf = placeFinder(lib, donor)
+  for (const annotation of new Set(chosen.flatMap(annotationsOf))) {
+    const link = donor.context.lookup(annotation)
+    if (!(link instanceof lib.PDFDict) || link.lookup(lib.PDFName.of('Subtype')) !== lib.PDFName.of('Link')) continue
+    const found = placeOf(link)
+    if (found === null) continue
+    const { place: { pageIndex, view }, said } = found
+    said.dict.set(lib.PDFName.of(said.key), donor.context.obj([(pages[pageIndex] as PDFPage).ref, ...view]))
+  }
 }
 
 function emptyTheRest(
