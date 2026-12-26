@@ -1,4 +1,4 @@
-import type { PDFDocumentProxy } from 'pdfjs-dist'
+import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { Rotation, Source } from '../core/types'
 
 /** How wide a page is drawn, in dots: it is about 200 pixels wide on the board,
@@ -16,15 +16,34 @@ const rendered = new Map<string, Promise<HTMLElement>>()
 /** How a page was drawn, for each page that is now shown smaller (`sharpen`). */
 const drawings = new WeakMap<Element, OffscreenCanvas>()
 
-/** pdf.js and its worker, fetched the first time a PDF page needs drawing.
+/** pdf.js and its worker, fetched the first time a PDF page needs drawing. The
+ *  build named "legacy" also runs in browsers that are a year or two old.
  *  Nothing is rendered on first paint, so nothing about pdf.js belongs in the
  *  first-paint bundle; the worker URL has to be resolved after the library
  *  loads, which is why both imports live behind the same await. */
-let pdfjsReady: Promise<typeof import('pdfjs-dist')> | null = null
+let pdfjsReady: Promise<typeof import('pdfjs-dist/legacy/build/pdf.mjs')> | null = null
 
-async function loadPdfjs(): Promise<typeof import('pdfjs-dist')> {
-  const pdfjs = await import('pdfjs-dist')
-  const { default: workerUrl } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+/** The programs with which pdf.js reads the formats of scans. It asks for them by
+ *  name, and here a file has a hash in its name. Each is fetched when a scan
+ *  needs it. */
+const DECODERS: Readonly<Record<string, () => Promise<{ readonly default: string }>>> = {
+  'openjpeg.wasm': () => import('pdfjs-dist/wasm/openjpeg.wasm?url'), // JPEG 2000
+  'jbig2.wasm': () => import('pdfjs-dist/wasm/jbig2.wasm?url'), // JBIG2 and fax
+}
+
+class Decoders {
+  async fetch({ filename }: { readonly filename: string }): Promise<Uint8Array> {
+    const address = await DECODERS[filename]?.()
+    if (address === undefined) throw new Error(`pdf.js asks for ${filename}, which this app does not have`)
+    const response = await fetch(address.default)
+    if (!response.ok) throw new Error(`${filename} answered ${response.status}`)
+    return new Uint8Array(await response.arrayBuffer())
+  }
+}
+
+async function loadPdfjs(): Promise<typeof import('pdfjs-dist/legacy/build/pdf.mjs')> {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const { default: workerUrl } = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
   return pdfjs
 }
@@ -36,7 +55,7 @@ async function openPdf(source: Source): Promise<PDFDocumentProxy> {
   if (doc === undefined) {
     // pdf.js transfers the buffer to its worker; hand it a copy so the
     // source bytes stay intact for the lossless export.
-    doc = pdfjs.getDocument({ data: source.bytes.slice() }).promise
+    doc = pdfjs.getDocument({ data: source.bytes.slice(), BinaryDataFactory: Decoders }).promise
     openDocs.set(source.id, doc)
   }
   return doc
@@ -71,10 +90,8 @@ export async function drawPdfPage(source: Source, pageIndex: number, across: num
   const canvas = document.createElement('canvas')
   canvas.width = Math.ceil(viewport.width)
   canvas.height = Math.ceil(viewport.height)
-  const context = canvas.getContext('2d')
-  if (context === null) throw new Error('canvas 2d context unavailable')
   try {
-    await page.render({ canvasContext: context, viewport }).promise
+    await page.render({ canvas, viewport }).promise
   } finally {
     // Lets go of the decoded images, which are far larger than the preview.
     page.cleanup()

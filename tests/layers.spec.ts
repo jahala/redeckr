@@ -27,8 +27,7 @@ async function layered(names: readonly string[], state: (layers: PDFRef[]) => ob
 /** Which layers a reader sees when the file is opened, by name. */
 async function shown(bytes: Uint8Array): Promise<Record<string, boolean>> {
   const config = await (await getDocument({ data: bytes.slice() }).promise).getOptionalContentConfig()
-  const groups = config.getGroups() as Record<string, { name: string }> | null
-  return Object.fromEntries(Object.entries(groups ?? {}).map(
+  return Object.fromEntries([...config as Iterable<[string, { name: string }]>].map(
     ([id, { name }]) => [name, config.isVisible({ type: 'OCG', id })],
   ))
 }

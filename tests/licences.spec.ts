@@ -28,6 +28,9 @@ it.each([
 })
 
 it('holds what the converter asks for: its licences, its source and that it has no warranty', async () => {
+  for (const file of ['JBIG2', 'OPENJPEG', 'PDFJS_JBIG2', 'PDFJS_OPENJPEG']) {
+    expect(page).toContain(inHtml((await readFile(new URL(`../node_modules/pdfjs-dist/wasm/LICENSE_${file}`, import.meta.url), 'utf8')).trim()))
+  }
   for (const file of ['GPL-3.0', 'MPL-2.0', 'OFL-1.1', 'inside-qpdf-wasm']) {
     expect(page).toContain(inHtml((await readFile(new URL(`../licences/${file}.txt`, import.meta.url), 'utf8')).trim()))
   }

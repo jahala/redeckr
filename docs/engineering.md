@@ -37,6 +37,7 @@ How code is written, tested and shipped here. The test commands and their times 
 | Leaving with pages that were not exported asks first | `tests/unsaved-work.spec.ts` |
 | A refused file gives a reason and leaves the rest alone | `tests/errors.spec.ts` |
 | Each state of the page says in words what is going on | `tests/states.spec.ts` |
+| A scanned page has its picture, whatever format the scanner wrote, also offline and in a browser that is a year or two old | `tests/scans.spec.ts` |
 | A picture fills the space it gets, turned or not | `tests/thumbs.spec.ts`, `tests/matches-screen.spec.ts` |
 | A page is drawn with as many dots as the screen shows it with, so thin lines and small text stay | `tests/previews.spec.ts` |
 | The app has one name, reDeckr | `tests/repo.spec.ts`, `tests/licences.spec.ts` |
