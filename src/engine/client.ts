@@ -264,9 +264,9 @@ function hearEveryError(inside: EngineWindow, stop: (cause: unknown) => void): v
 }
 
 /** Keep it from LibreOffice that its window has another size. zetajs says so on
- *  every start, and nobody sees what LibreOffice draws. It has the page wait for
- *  one of its threads then. In WebKit we caught a page that waited for ever,
- *  while a thread waited for the page to give it WebGL. */
+ *  every start, and nobody sees what LibreOffice draws. It has the page send a
+ *  note to one of its threads then, and in one of 120 starts in WebKit the page
+ *  never came back from that (docs/decisions.md, 30). */
 function keepItsSize(inside: EngineWindow): void {
   inside.addEventListener('resize', (event) => event.stopImmediatePropagation(), true)
 }
