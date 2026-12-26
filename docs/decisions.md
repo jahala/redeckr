@@ -161,3 +161,12 @@ The page now gives it 30 seconds from the moment that it has all it needs. A sta
 The owner agreed, as long as only the way to move around in the file changes and not the pages. Every pixel of the four Word files in `tests/corpus/` is the same with and without them, and the file still opens with the list of bookmarks closed. It holds for every text document that LibreOffice opens. Slides and sheets still get none.
 
 The owner also decided that forms stay as they are: what was typed is kept on the page, and nobody can fill in the rest after a merge.
+
+## 29. Answers in forms are drawn in more letters (2026-12-26)
+
+Some forms store an answer without a drawing of it. pdf-lib draws it in Helvetica, which has the letters of Western Europe only. A Polish or Greek answer stopped the export with a message.
+
+- **Such an answer is now drawn in Noto Sans.** It is 629 KB, comes when an answer needs it, and is kept for offline use. Only the letters that were used go into the PDF, which adds about 30 KB.
+- **pdf-lib asks for a program of 700 KB to do this**, called fontkit. It can lay out every script there is. `src/form-letters/truetype.ts` does it for the scripts that need no laying out: Latin, Greek and Cyrillic.
+- **Answers in Chinese, Arabic, Thai and other scripts are still refused**, unless the form brings a drawing. The message names the field and says what to do.
+- **The limit for a first visit stays at 445 KB.** This was 416 bytes too much. The build now leaves out the lists of two sign fonts in pdf-lib that the app never writes with.

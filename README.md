@@ -48,6 +48,7 @@ The recorder is [tests/wiretap.ts](tests/wiretap.ts). It does not watch DNS look
 | The whole first visit, with all it needs to work offline | under 445 KB | `tests/first-paint.spec.ts` |
 | The converter, when the first office file is added | 83 MB, and 262 MB once unpacked | `scripts/engine-pin.json` |
 | A font for a script the converter has no letters for, when a file needs it | 30 KB to 11 MB | `scripts/engine-pin.json` |
+| A font for answers in a form, when Western European letters are not enough | 629 KB | `package-lock.json` |
 
 The page asks before it downloads the converter, and you can leave the office files out instead (`tests/ask.spec.ts`). It is downloaded once. The browser keeps it, and later files are converted with the network off (`tests/cache.spec.ts`). The fonts are kept too, and the first file that needs one needs the network.
 
@@ -55,7 +56,7 @@ The page asks before it downloads the converter, and you can leave the office fi
 
 - **Very large office files are refused.** The converter can use 2 GB of memory, or 1 GB on a device that will not give more. What counts is the size of the pictures once unpacked: a deck of 40 phone photos fits, and one of a hundred may not. The page then says so, and goes on working (`tests/oom.spec.ts`).
 - **Other scripts get a font of ours.** Chinese, Japanese, Korean, Thai, Khmer, Burmese, Tibetan, Amharic, the scripts of India and emoji are drawn in fonts of the [Noto](https://fonts.google.com/noto) project, whatever font the file names. The letters are right and their style may differ. Rare scripts, such as Cherokee and Mongolian, still come out as empty boxes, and the page does not warn you. PDFs are not affected.
-- **Form fields stay behind.** What was typed into a form is kept as text on the page. Bookmarks come along, except those that point to a removed page or out of the file. The headings of a Word file become bookmarks too. A digital signature is no longer valid after any merge.
+- **Form fields stay behind.** What was typed into a form is kept as text on the page. Most forms bring a drawing of it. When one does not, reDeckr can draw Latin, Greek and Cyrillic letters, and says so when an answer has others. Bookmarks come along, except those that point to a removed page or out of the file. The headings of a Word file become bookmarks too. A digital signature is no longer valid after any merge.
 - **The conversion has not been judged by eye.** Tests hold that the text and the pages survive for ten small Word, Excel and PowerPoint documents, and that OpenDocument and RTF files open. The older `.doc`, `.xls` and `.ppt` formats are accepted, and tested only with small files that LibreOffice wrote. Whether the result looks right is for you to check before you send it.
 - **Chromium is tested most.** In Firefox and WebKit, which Safari is made of, the tests merge, convert and export (`tests/other-browsers.spec.ts`). Real phones and Safari itself have not been tried.
 - **A PDF that asks for a password is refused.** Unlock it first. One that opens without a password is accepted, also when it asks programs not to change it.

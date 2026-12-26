@@ -1,5 +1,13 @@
-import type { PDFDocument, PDFField, PDFObject, PDFWidgetAnnotation } from 'pdf-lib'
+import type { PDFDocument, PDFField, PDFFont, PDFObject, PDFWidgetAnnotation } from 'pdf-lib'
 import type { PdfLib } from './pdf-lib'
+
+/** A font in a document. When everything is drawn, it can let go of the letters
+ *  that nobody used. */
+export type EmbeddedLetters = { readonly font: PDFFont; readonly keepOnlyUsed: () => void }
+
+/** Put a font into a document that has more letters than those of Western Europe,
+ *  which is all that pdf-lib can write by itself. */
+export type FormLetters = (document: PDFDocument) => Promise<EmbeddedLetters>
 
 /** Have the form fields on some pages show what they hold. `onThem` says which
  *  fields are on the pages.
@@ -12,12 +20,14 @@ export async function drawFields(
   lib: PdfLib,
   donor: PDFDocument,
   onThem: (widget: PDFWidgetAnnotation) => boolean,
+  letters?: FormLetters,
 ): Promise<void> {
   const { PDFName, PDFBool, PDFDict, PDFTextField, PDFDropdown, PDFOptionList } = lib
   const settings = donor.catalog.lookup(PDFName.of('AcroForm'))
   if (!(settings instanceof PDFDict)) return
   const outOfDate = settings.lookup(PDFName.of('NeedAppearances')) === PDFBool.True
   const form = donor.getForm()
+  let more: EmbeddedLetters | undefined
 
   for (const field of form.getFields()) {
     const widgets = field.acroField.getWidgets()
@@ -32,21 +42,31 @@ export async function drawFields(
     const before = widgets.map((widget) => widget.dict.get(PDFName.of('AP')))
     for (const widget of widgets) giveFrameItsWidth(lib, widget)
     if (field instanceof PDFDropdown || field instanceof PDFOptionList) nameTheChoice(lib, field)
-    try {
-      field.defaultUpdateAppearances(form.getDefaultFont())
-    } catch {
-      if (!showsWords) {
-        throw new Error(`The form field “${field.getName()}” holds text that cannot be drawn here.`
-          + ' Open the form in another program, print it to a PDF, and add that instead.')
-      }
-      // Most often the program that stored the answer drew it as well.
-      for (const [index, widget] of widgets.entries()) {
-        const looks = before[index]
-        if (looks !== undefined) widget.dict.set(PDFName.of('AP'), looks)
-      }
+    if (draws(field, form.getDefaultFont())) continue
+    more ??= await letters?.(donor)
+    if (more !== undefined && draws(field, more.font)) continue
+    if (!showsWords) {
+      throw new Error(`The form field “${field.getName()}” holds text that cannot be drawn here.`
+        + ' Open the form in another program, print it to a PDF, and add that instead.')
+    }
+    // Most often the program that stored the answer drew it as well.
+    for (const [index, widget] of widgets.entries()) {
+      const looks = before[index]
+      if (looks !== undefined) widget.dict.set(PDFName.of('AP'), looks)
     }
   }
+  more?.keepOnlyUsed()
   await donor.flush()
+}
+
+/** Draw a field, and say whether the font has all its letters. */
+function draws(field: PDFField, font: PDFFont): boolean {
+  try {
+    field.defaultUpdateAppearances(font)
+    return true
+  } catch {
+    return false
+  }
 }
 
 function drawsText(lib: PdfLib, widget: PDFWidgetAnnotation): boolean {

@@ -20,6 +20,7 @@
     "test:all": "vitest run"
   },
   "dependencies": {
+    "@expo-google-fonts/noto-sans": "0.4.2",
     "@neslinesli93/qpdf-wasm": "0.3.1",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438"

@@ -9,6 +9,9 @@ const root = new URL('../', import.meta.url)
 /** Whose typeface it is. The file in src/ui/ holds only the letters the app needs. */
 const FONT = 'Copyright 2023 The Schibsted-Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk)'
 
+/** Whose the letters are for answers in a form (src/form-letters/). */
+const FORM_FONT = 'Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)'
+
 /** @param {string} path */
 const read = (path) => readFileSync(new URL(path, root), 'utf8')
 
@@ -48,6 +51,7 @@ function licencesPage(moduleIds) {
     ].map(([title, file]) => entry(`Inside pdfjs-dist: ${title}`, read(`node_modules/pdfjs-dist/wasm/LICENSE_${file}`))).join('\n'),
     qpdf: () => entry('Inside qpdf-wasm: qpdf, libjpeg-turbo, zlib, Emscripten', read('licences/inside-qpdf-wasm.txt')),
     font: () => entry('Schibsted Grotesk, SIL Open Font License 1.1', `${FONT}\n\n${read('licences/OFL-1.1.txt')}`),
+    formFont: () => entry('Noto Sans, SIL Open Font License 1.1', `${FORM_FONT}\n\n${read('licences/OFL-1.1.txt')}`),
     letters: () => pin.fonts.map(({ family }) => family).join(', '),
     engine: () => [
       entry('GNU General Public License, version 3', read('licences/GPL-3.0.txt')),

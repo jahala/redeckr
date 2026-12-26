@@ -1,6 +1,6 @@
 # Third-party software
 
-What this project uses, under which licence, and where that was read. All of it was checked on 2026-12-25.
+What this project uses, under which licence, and where that was read. All of it was checked on 2026-12-25, and Noto Sans on 2026-12-26.
 
 ## In the app that is served
 
@@ -11,6 +11,7 @@ What this project uses, under which licence, and where that was read. All of it 
 | [qpdf](https://github.com/qpdf/qpdf), built for WebAssembly by [qpdf-wasm](https://github.com/neslinesli93/qpdf-wasm) | 0.3.1 | [Apache-2.0](https://github.com/qpdf/qpdf/blob/main/LICENSE.txt), the wrapper [ISC](https://github.com/neslinesli93/qpdf-wasm/blob/master/LICENSE) | npm |
 | [zetajs](https://github.com/allotropia/zetajs) | 1.2.0 | [MIT](https://github.com/allotropia/zetajs/blob/main/LICENSE) | npm, copied to `public/engine/zeta/` |
 | [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk), cut down to 118 letters | 2023 | [OFL-1.1](https://github.com/schibsted/schibsted-grotesk/blob/main/OFL.txt) | `src/ui/SchibstedGrotesk-s.woff2` |
+| [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic), as [packed by Expo](https://github.com/expo/google-fonts) | 2.015, in package 0.4.2 | [OFL-1.1](licences/OFL-1.1.txt), the package MIT | npm |
 | LibreOffice, built for WebAssembly by allotropia | 24.2.8.0 | [MPL-2.0](https://www.libreoffice.org/about-us/licenses/) | downloaded to `public/engine/lowa/` |
 | 21 [Noto fonts](https://github.com/notofonts), for scripts, symbols and emoji, listed in `scripts/engine-pin.json` | pinned by commit | [OFL-1.1](licences/OFL-1.1.txt), as each font file says itself | downloaded to `public/engine/fonts/`, unchanged |
 

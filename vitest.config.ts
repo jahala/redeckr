@@ -7,6 +7,7 @@ const BROWSER = [
   'board',
   'count',
   'first-paint',
+  'form-letters',
   'look',
   'matches-screen',
   'no-webgl',
