@@ -69,18 +69,20 @@ async function requireEngine(): Promise<Installed> {
 const NOT_ISOLATED = 'the page has to be loaded once more before it can do this.'
   + ' Export the pages you have, reload the page, and add the file again.'
   + ' If you read this a second time, this browser cannot convert office files.'
+/** What a person can do without this app. */
+const ELSEWHERE = ' Open it in the program it was made with, save it as a PDF, and add that.'
+const OR_ELSEWHERE = ', or save the file as a PDF in the program it was made with, and add that.'
 const NO_WEBGL = 'the office converter needs WebGL, and this browser has it switched off or does not offer it.'
-  + ' Try another browser, or save the file as a PDF in the program it was made with, and add that.'
+  + ` Try another browser${OR_ELSEWHERE}`
 const NOT_DOWNLOADED = 'the office converter could not be downloaded.'
   + ' Check your connection, then add the file again.'
 const NO_MEMORY = 'this device has too little free memory for the office converter.'
-  + ' Close other tabs and programs, or save the file as a PDF in the program it was made with, and add that.'
-const STOPPED = 'it needs more than the converter can handle in a browser.'
-  + ' Open it in the program it was made with, save it as a PDF, and add that.'
+  + ` Close other tabs and programs${OR_ELSEWHERE}`
+const STOPPED = `it needs more than the converter can handle in a browser.${ELSEWHERE}`
 
 const NOT_WANTED = 'the office converter was not downloaded.'
 
-const UNREADABLE = 'the converter could not read it. Open it in the program it was made with, save it as a PDF, and add that.'
+const UNREADABLE = `the converter could not read it.${ELSEWHERE}`
 
 /** The office thread answers every job by id; see public/engine/office-thread.js. */
 type ThreadMessage =
@@ -245,6 +247,12 @@ function hearEveryError(inside: EngineWindow, stop: (cause: unknown) => void): v
   inside.addEventListener('error', stop, true)
 }
 
+/** How long LibreOffice may take to start, in milliseconds, once everything it
+ *  needs is there. It takes about four seconds. About one start in 400 gets stuck
+ *  inside LibreOffice, which then never says a word (tests/oom.spec.ts). So a new
+ *  one takes its place, with more time in case the device is only slow. */
+const PATIENCE = [30_000, 60_000, 120_000]
+
 /** Start a LibreOffice that has these fonts, in the place of the one before. */
 async function boot(
   { pieces }: Installed,
@@ -263,6 +271,27 @@ async function boot(
   // Two would need twice the memory.
   current?.remove()
   current = null
+  const data = new Map<string, string>()
+  try {
+    for (const patience of PATIENCE) {
+      const engine = await start(files, letters, data, namesOf(fonts), patience)
+      if (engine !== null) return engine
+    }
+  } finally {
+    for (const address of data.values()) URL.revokeObjectURL(address)
+  }
+  throw new Error(STOPPED)
+}
+
+/** Start one LibreOffice in a new frame, or answer null when it got stuck. `data`
+ *  gets the addresses of its files, for the next one if there has to be one. */
+async function start(
+  files: ReturnType<typeof download>,
+  letters: Letters,
+  data: Map<string, string>,
+  fonts: string,
+  patience: number,
+): Promise<Engine | null> {
   const { frame, inside } = await openFrame()
   let stop = (_cause: unknown): void => {}
   const stopped = new Promise<never>((_resolve, reject) => {
@@ -270,6 +299,7 @@ async function boot(
   })
   stopped.catch(() => {}) // It is looked at when somebody waits for an answer.
   hearEveryError(inside, stop)
+  let clock: ReturnType<typeof setTimeout> | undefined
   try {
     if (inside.ZetaHelperMain === undefined) throw new Error('zetaHelper.js did not load')
     const helper = new inside.ZetaHelperMain(`${ENGINE}office-thread.js`, {
@@ -281,15 +311,17 @@ async function boot(
     const memory = claimMemory(inside.WebAssembly)
     if (memory === null) throw new Error(NO_MEMORY)
     helper.Module.wasmMemory = memory
-    const data = new Map(await Promise.all(['soffice.data', 'soffice.data.js.metadata'].map(
-      async (name) => [name, await files.keep(name)] as const,
-    )))
+    await Promise.all(['soffice.data', 'soffice.data.js.metadata'].map(async (name) => {
+      if (!data.has(name)) data.set(name, await files.keep(name))
+    }))
     const { locateFile } = helper.Module
     helper.Module.locateFile = (name, folder) => data.get(name) ?? locateFile(name, folder)
     helper.Module.preRun = [() => {
       inside.FS.mkdirTree(FONTS) // LibreOffice's own files come later.
       for (const [name, bytes] of letters) inside.FS.writeFile(`${FONTS}/${name}`, bytes)
     }]
+    let gotStuck = (_nothing: null): void => {}
+    const stuck = new Promise<null>((resolve) => { gotStuck = resolve })
     helper.Module.instantiateWasm = (imports, done) => {
       // Each window has its own kind of module, and LibreOffice takes only its own.
       const compiled = program === null ? null : inside.structuredClone(program)
@@ -298,22 +330,25 @@ async function boot(
         : inside.WebAssembly.instantiate(compiled, imports).then((instance) => ({ instance, module: compiled }))
       ready.then(({ instance, module }) => {
         program = module
+        clock = setTimeout(gotStuck, patience, null)
         done(instance, module)
       }).catch(stop)
       return {} // "The exports come later", in the words of soffice.js.
     }
     const listeners: Engine['listeners'] = new Set()
-    const engine: Engine = { helper, fonts: namesOf(fonts), listeners, stopped, remove: () => frame.remove() }
+    const engine: Engine = { helper, fonts, listeners, stopped, remove: () => frame.remove() }
     helper.start(() => {
       helper.thrPort.onmessage = (event) => { for (const listener of listeners) listener(event.data) }
     })
-    await answer(engine, (message) => message.cmd === 'engine-ready')
-    for (const address of data.values()) URL.revokeObjectURL(address)
-    return engine
+    if (await Promise.race([answer(engine, (message) => message.cmd === 'engine-ready'), stuck]) !== null) return engine
+    frame.remove()
+    return null
   } catch (error) {
     frame.remove()
     if (error instanceof Error && error.message === NO_MEMORY) throw error
     throw new Error(NOT_DOWNLOADED, { cause: error })
+  } finally {
+    clearTimeout(clock)
   }
 }
 

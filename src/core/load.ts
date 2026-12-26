@@ -15,6 +15,9 @@ function startsWith(bytes: Uint8Array, prefix: readonly number[]): boolean {
   return prefix.every((byte, index) => bytes[index] === byte)
 }
 
+/** The bytes as letters, one for each. */
+const asText = (bytes: Uint8Array): string => new TextDecoder('latin1').decode(bytes)
+
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 const JPEG_MAGIC = [0xff, 0xd8, 0xff]
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46] // %PDF
@@ -33,12 +36,12 @@ export function sniffKind(bytes: Uint8Array): SourceKind | null {
  *  A zip file may well hold a PDF there, and is not one. */
 function beginsLate(bytes: Uint8Array): boolean {
   if (startsWith(bytes, ZIP_MAGIC)) return false
-  return new TextDecoder('latin1').decode(bytes.subarray(0, 1024)).includes('%PDF-')
+  return asText(bytes.subarray(0, 1024)).includes('%PDF-')
 }
 
 /** The kind of image these bytes are, when it is one the app cannot read. */
 function unreadableImage(bytes: Uint8Array): string | null {
-  const start = new TextDecoder('latin1').decode(bytes.subarray(0, 12))
+  const start = asText(bytes.subarray(0, 12))
   if (/^.{4}ftyp(?:hei[cxms]|hev[cxms]|mif1|msf1)/s.test(start)) return 'HEIC'
   if (/^.{4}ftypavi[fs]/s.test(start)) return 'AVIF'
   if (/^RIFF.{4}WEBP/s.test(start)) return 'WebP'
@@ -64,7 +67,7 @@ function looksEncrypted(bytes: Uint8Array): boolean {
   const marker = [0x2f, 0x45, 0x6e, 0x63, 0x72, 0x79, 0x70, 0x74] // "/Encrypt"
   for (let at = bytes.indexOf(0x2f); at !== -1; at = bytes.indexOf(0x2f, at + 1)) {
     if (!marker.every((byte, index) => bytes[at + index] === byte)) continue
-    const after = new TextDecoder('latin1').decode(bytes.subarray(at + marker.length, at + marker.length + 24))
+    const after = asText(bytes.subarray(at + marker.length, at + marker.length + 24))
     if (/^\s*(?:\d+\s+\d+\s+R|<<)/.test(after)) return true
   }
   return false

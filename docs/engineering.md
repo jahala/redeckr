@@ -14,6 +14,7 @@ How code is written, tested and shipped here. The test commands and their times 
 | Nothing asks for the engine until an office file is added | `tests/first-paint.spec.ts`, `tests/lazy.spec.ts` |
 | A missing or half-installed engine gives a message that says what to do | `tests/provisioning.spec.ts` |
 | A document that is too large gives a message, and the next one converts | `tests/oom.spec.ts` |
+| A LibreOffice that gets stuck while it starts is replaced by a new one | `tests/oom.spec.ts` |
 | The page asks before it downloads the converter, once, and fetches none of it when the answer is no | `tests/ask.spec.ts` |
 | A converter download that breaks at any file gives a message, and can be tried again | `tests/interrupted-download.spec.ts` |
 | Only the pinned engine and fonts are installed | `tests/fetch-engine.spec.ts` |
