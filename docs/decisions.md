@@ -170,3 +170,14 @@ Some forms store an answer without a drawing of it. pdf-lib draws it in Helvetic
 - **pdf-lib asks for a program of 700 KB to do this**, called fontkit. It can lay out every script there is. `src/form-letters/truetype.ts` does it for the scripts that need no laying out: Latin, Greek and Cyrillic.
 - **Answers in Chinese, Arabic, Thai and other scripts are still refused**, unless the form brings a drawing. The message names the field and says what to do.
 - **The limit for a first visit stays at 445 KB.** This was 416 bytes too much. The build now leaves out the lists of two sign fonts in pdf-lib that the app never writes with.
+
+## 30. LibreOffice does not hear that its window has another size (2026-12-26)
+
+In WebKit, which Safari is made of, the whole page stood still in about one of 120 starts of LibreOffice. Decision 27 does not help there, because a page that stands still cannot run its clock either.
+
+We caught it four times in 472 starts, and each time in the same place. zetajs sends the event "resize" on every start, so that the picture on the screen fits. The call stack shows one wait inside another, which we read like this. LibreOffice has the page send a note to one of its threads. When the mailbox is in use, the page waits, and does what LibreOffice's threads ask of it meanwhile. That can need the same mailbox, and then the page waits for itself. Nobody sees that picture here, so LibreOffice no longer gets the event.
+
+- **This closes the most common way into the freeze, and not every way.** In 668 starts after the change the page never stood still there. Once it waited for more than three seconds in another place, while it did something that LibreOffice had asked of it (`checkMailbox` in soffice.js). The test tool broke that wait off, so whether it would have ended is not known.
+- **The ten documents in `tests/corpus/` come out the same**, every pixel of their 18 pages.
+- **The freeze could not be caused on purpose.** Being late with the event, sending it 2000 times a second and changing the size did not do it. So the test holds that the event stays away.
+- **Whether this is also why LibreOffice gets stuck in Chrome is not known.** The page went on there, so it may be something else.

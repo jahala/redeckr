@@ -172,6 +172,22 @@ async function drawsInWorker(): Promise<boolean> {
   }
 }
 
+/** What went wrong, in the words of whoever noticed. Errors carry others inside,
+ *  and an event of a script that did not load has only the script. */
+function reasonOf(what: unknown): string {
+  const { cause, message, target } = Object(what) as { cause?: unknown; message?: unknown; target?: { src?: unknown } }
+  if (cause !== undefined) return reasonOf(cause)
+  if (typeof message === 'string' && message !== '') return message
+  return typeof target?.src === 'string' ? `${target.src} did not load` : String(what)
+}
+
+/** An error for the person, with the real reason in the console. The person can
+ *  do the same about many reasons, and whoever looks for a fault needs the one. */
+function failed(message: string, cause: unknown): Error {
+  console.warn(`The converter stopped: ${reasonOf(cause)}`)
+  return new Error(message, { cause })
+}
+
 /** Font files by name. */
 type Letters = ReadonlyArray<readonly [name: string, bytes: Uint8Array]>
 
@@ -247,6 +263,14 @@ function hearEveryError(inside: EngineWindow, stop: (cause: unknown) => void): v
   inside.addEventListener('error', stop, true)
 }
 
+/** Keep it from LibreOffice that its window has another size. zetajs says so on
+ *  every start, and nobody sees what LibreOffice draws. It has the page send a
+ *  note to one of its threads then, and in one of 120 starts in WebKit the page
+ *  never came back from that (docs/decisions.md, 30). */
+function keepItsSize(inside: EngineWindow): void {
+  inside.addEventListener('resize', (event) => event.stopImmediatePropagation(), true)
+}
+
 /** How long LibreOffice may take to start, in milliseconds, once everything it
  *  needs is there. It takes about four seconds. About one start in a thousand
  *  gets stuck inside LibreOffice, which then never says a word
@@ -268,7 +292,7 @@ async function boot(
   const kept = program !== null || await caches.match(last) !== undefined
   const files = download(pieces, fonts, kept ? () => {} : onProgress)
   if (!kept && !await mayDownload(files.all)) throw new Error(NOT_WANTED)
-  const letters = await files.letters().catch((error: unknown) => { throw new Error(NOT_DOWNLOADED, { cause: error }) })
+  const letters = await files.letters().catch((error: unknown) => { throw failed(NOT_DOWNLOADED, error) })
   // Two would need twice the memory.
   current?.remove()
   current = null
@@ -300,6 +324,7 @@ async function start(
   })
   stopped.catch(() => {}) // It is looked at when somebody waits for an answer.
   hearEveryError(inside, stop)
+  keepItsSize(inside)
   let clock: ReturnType<typeof setTimeout> | undefined
   try {
     if (inside.ZetaHelperMain === undefined) throw new Error('zetaHelper.js did not load')
@@ -347,7 +372,7 @@ async function start(
   } catch (error) {
     frame.remove()
     if (error instanceof Error && error.message === NO_MEMORY) throw error
-    throw new Error(NOT_DOWNLOADED, { cause: error })
+    throw failed(NOT_DOWNLOADED, error)
   } finally {
     clearTimeout(clock)
   }
@@ -410,7 +435,7 @@ async function store<Kind extends 'pdf' | 'open'>(
   } catch (error) {
     engine.remove()
     current = null
-    throw new Error(STOPPED, { cause: error })
+    throw failed(STOPPED, error)
   }
   FS.unlink(from)
   if (result.cmd === 'convert-failed') throw new Error(UNREADABLE, { cause: result.message })
