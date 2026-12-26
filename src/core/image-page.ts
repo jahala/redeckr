@@ -1,5 +1,6 @@
-import type { PDFDocument, PDFImage, PDFPage } from 'pdf-lib'
+import type { PDFDocument, PDFPage } from 'pdf-lib'
 import type { PdfLib } from './pdf-lib'
+import { placePng, type Placed } from './png'
 import type { Source } from './types'
 
 /** A4, in points: 1/72 of an inch. */
@@ -23,16 +24,20 @@ const TURNS = new Map<number, Turn>([
   [8, (u, v) => [v, 1 - u]],
 ])
 
-export type EmbeddedImage = { readonly image: PDFImage; readonly turn: Turn }
+export type EmbeddedImage = { readonly image: Placed; readonly turn: Turn }
 
-/** Put an image into a document as it is, never compressed again.
+/** Put an image into a document as it is. Nothing in it changes, and it is packed
+ *  again only where a PDF wants it another way (src/core/png.ts).
  *
  *  A camera stores the picture as its sensor saw it and adds a mark that says
  *  how it was held. Browsers follow the mark and most PDF readers do not. So
  *  the page does the turning, and the mark in the embedded copy is set to
  *  "upright", or a reader that does follow it would turn the picture twice. */
-export async function embedImage(output: PDFDocument, source: Source): Promise<EmbeddedImage> {
-  if (source.kind === 'png') return { image: await output.embedPng(source.bytes), turn: UPRIGHT }
+export async function embedImage(lib: PdfLib, output: PDFDocument, source: Source): Promise<EmbeddedImage> {
+  if (source.kind === 'png') {
+    // pdf-lib unpacks a picture to its pixels. That reads every kind, slowly.
+    return { image: await placePng(lib, output, source.bytes) ?? await output.embedPng(source.bytes), turn: UPRIGHT }
+  }
   const mark = orientationMark(source.bytes)
   if (mark === null) return { image: await output.embedJpg(source.bytes), turn: UPRIGHT }
   const bytes = source.bytes.slice()

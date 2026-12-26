@@ -59,7 +59,7 @@ export async function exportPdf(
       const document = await PDFDocument.load(source.bytes)
       copiesBySource.set(source.id, await copyPagesInto(lib, output, document, indices))
     } else {
-      images.set(source.id, await embedImage(output, source))
+      images.set(source.id, await embedImage(lib, output, source))
     }
     done += indices.length
     await onProgress(done)

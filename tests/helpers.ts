@@ -116,29 +116,91 @@ export function cameraPhoto(orientation: number): Uint8Array {
   return new Uint8Array(Buffer.concat([photo.subarray(0, 2), head, exif, photo.subarray(2)]))
 }
 
-/** A white PNG of any size. It is small on disk however large it is on screen. */
-export function blankPng(width: number, height: number): Uint8Array {
-  const chunk = (type: string, data: Uint8Array): Buffer => {
-    const body = Buffer.concat([Buffer.from(type, 'latin1'), data])
-    const frame = Buffer.alloc(8)
-    frame.writeUInt32BE(data.length, 0)
-    frame.writeUInt32BE(crc32(body), 4)
-    return Buffer.concat([frame.subarray(0, 4), body, frame.subarray(4)])
-  }
+function pngChunk(type: string, data: Uint8Array): Buffer {
+  const body = Buffer.concat([Buffer.from(type, 'latin1'), data])
+  const frame = Buffer.alloc(8)
+  frame.writeUInt32BE(data.length, 0)
+  frame.writeUInt32BE(crc32(body), 4)
+  return Buffer.concat([frame.subarray(0, 4), body, frame.subarray(4)])
+}
+
+export interface PngParts {
+  readonly width: number
+  readonly height: number
+  readonly depth: number
+  /** 0 grey, 2 colour, 3 palette, 4 grey and transparency, 6 colour and transparency. */
+  readonly type: number
+  readonly interlaced?: boolean
+  /** Chunks before the picture, such as the palette. */
+  readonly before?: ReadonlyArray<readonly [type: string, data: Uint8Array]>
+  /** The rows, each with its filter byte, packed. */
+  readonly packed: Uint8Array
+}
+
+/** A PNG of these parts. The packed rows are cut in two chunks, as they may be. */
+export function pngOf({ width, height, depth, type, interlaced = false, before = [], packed }: PngParts): Uint8Array {
   const header = Buffer.alloc(13)
   header.writeUInt32BE(width, 0)
   header.writeUInt32BE(height, 4)
-  header.set([8, 2, 0, 0, 0], 8)
+  header.set([depth, type, 0, 0, interlaced ? 1 : 0], 8)
+  const middle = packed.length >> 1
+  return new Uint8Array(Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', header),
+    ...before.map(([name, data]) => pngChunk(name, data)),
+    pngChunk('IDAT', packed.subarray(0, middle)),
+    pngChunk('IDAT', packed.subarray(middle)),
+    pngChunk('IEND', new Uint8Array(0)),
+  ]))
+}
+
+/** What a PNG or a PDF guesses for a byte from those to the left, above, and above
+ *  the left one, for each of the five filters. */
+const GUESSES: ReadonlyArray<(left: number, up: number, corner: number) => number> = [
+  () => 0,
+  (left) => left,
+  (_, up) => up,
+  (left, up) => (left + up) >> 1,
+  (left, up, corner) => {
+    const guess = left + up - corner
+    const [toLeft, toUp, toCorner] = [Math.abs(guess - left), Math.abs(guess - up), Math.abs(guess - corner)]
+    return toLeft <= toUp && toLeft <= toCorner ? left : toUp <= toCorner ? up : corner
+  },
+]
+
+/** Store the rows of a picture as a PNG does, with each filter in turn. `step` is
+ *  how many bytes a pixel takes, and at least one. */
+export function filtered(rows: readonly Uint8Array[], step: number): Buffer {
+  return Buffer.concat(rows.map((row, index) => {
+    const above = rows[index - 1]
+    const guess = GUESSES[index % 5] as (typeof GUESSES)[number]
+    return Buffer.from([index % 5, ...row.map((byte, at) =>
+      byte - guess(row[at - step] ?? 0, above?.[at] ?? 0, above?.[at - step] ?? 0))])
+  }))
+}
+
+/** The rows of a picture again, from what `filtered` or a PDF holds. */
+export function unfiltered(data: Uint8Array, rowLength: number, step: number): Uint8Array[] {
+  const rows: Uint8Array[] = []
+  for (let start = 0; start < data.length; start += rowLength + 1) {
+    const guess = GUESSES[data[start] ?? 0] as (typeof GUESSES)[number]
+    const above = rows.at(-1)
+    const row = new Uint8Array(rowLength)
+    for (let at = 0; at < rowLength; at += 1) {
+      row[at] = (data[start + 1 + at] ?? 0) + guess(row[at - step] ?? 0, above?.[at] ?? 0, above?.[at - step] ?? 0)
+    }
+    rows.push(row)
+  }
+  return rows
+}
+
+/** A white PNG of any size. It is small on disk however large it is on screen. */
+export function blankPng(width: number, height: number): Uint8Array {
   // One row, white, repeated: a filter byte and then three bytes a pixel.
   const row = Buffer.alloc(1 + width * 3, 255)
   row[0] = 0
   const rows = Buffer.concat(Array.from({ length: height }, () => row))
-  return new Uint8Array(Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(rows, { level: 1 })),
-    chunk('IEND', new Uint8Array(0)),
-  ]))
+  return pngOf({ width, height, depth: 8, type: 2, packed: deflateSync(rows, { level: 1 }) })
 }
 
 /** The corpus deck with these PNG pictures on its first slide. */

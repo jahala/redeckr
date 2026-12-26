@@ -1,5 +1,6 @@
 import { isLockedOffice, officeFormatOf, type OfficeConverter } from './office'
 import { pdfLib } from './pdf-lib'
+import { isWholePng } from './png'
 import type { Loaded, Source, SourceKind } from './types'
 
 let nextSourceId = 0
@@ -110,13 +111,15 @@ async function loadImage(
   name: string,
   kind: 'jpeg' | 'png',
 ): Promise<Loaded<Source>> {
-  const { PDFDocument } = await pdfLib()
-  // Embedding into a throwaway document is the same decode the export will do,
-  // so a broken image is refused here instead of failing at export time.
+  // This reads the image as the export will, so a broken one is refused here
+  // instead of failing at export time.
   try {
-    const probe = await PDFDocument.create()
-    if (kind === 'jpeg') await probe.embedJpg(bytes)
-    else await probe.embedPng(bytes)
+    if (kind === 'jpeg' || !await isWholePng(bytes)) {
+      const { PDFDocument } = await pdfLib()
+      const probe = await PDFDocument.create()
+      if (kind === 'jpeg') await probe.embedJpg(bytes)
+      else await probe.embedPng(bytes)
+    }
   } catch {
     const label = kind === 'jpeg' ? 'JPEG' : 'PNG'
     return rejected(name, `could not be read as a ${label}. It seems to be damaged.`)
