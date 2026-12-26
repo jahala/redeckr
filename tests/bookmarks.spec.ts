@@ -3,15 +3,11 @@
  *  They are read back with pdf.js, which has nothing to do with how they are
  *  written. */
 import { PDFDocument, PDFHexString, PDFName, type PDFObject, type PDFRef } from 'pdf-lib'
-import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { expect, it } from 'vitest'
 import { addSource, deletePage, emptyAssembly, movePage } from '../src/core/assembly'
 import { exportPdf } from '../src/core/export'
 import type { Assembly } from '../src/core/types'
-import { holdsText, loadOrThrow, makePdf } from './helpers'
-
-/** A bookmark: its title, the page it leads to, from 0, and those under it. */
-type Chapter = readonly [title: string, page: number | null, ...under: Chapter[]]
+import { chaptersOf, holdsText, loadOrThrow, makePdf, type Chapter } from './helpers'
 
 /** The ways in which a file can say where a bookmark leads. */
 type Way = 'page' | 'action' | 'name' | 'old name'
@@ -54,17 +50,6 @@ async function withChapters(pageCount: number, chapters: readonly Chapter[], way
   if (names.length > 0) catalog.set(PDFName.of('Names'), context.obj({ Dests: { Kids: [context.obj({ Names: names })] } }))
   catalog.set(PDFName.of('Dests'), oldNames)
   return doc.save()
-}
-
-/** The bookmarks of a PDF, as a reader finds them. */
-async function chaptersOf(bytes: Uint8Array): Promise<Chapter[]> {
-  const doc = await getDocument({ data: bytes.slice() }).promise
-  type Item = Awaited<ReturnType<typeof doc.getOutline>>[number]
-  const read = (items: readonly Item[]): Promise<Chapter[]> => Promise.all(items.map(async ({ title, dest, items: under }) => {
-    const place = Array.isArray(dest) ? (dest as [Parameters<typeof doc.getPageIndex>[0]])[0] : null
-    return [title, place === null ? null : await doc.getPageIndex(place), ...await read(under as Item[])] as const
-  }))
-  return read((await doc.getOutline() as Item[] | null) ?? [])
 }
 
 async function board(...files: readonly Uint8Array[]): Promise<Assembly> {

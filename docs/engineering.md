@@ -29,7 +29,7 @@ How code is written, tested and shipped here. The test commands and their times 
 | A PDF that is written a little wrong, and that readers open, keeps all its pages | `tests/odd-files.spec.ts` |
 | Links lead to the same pages as before, however the file says which, and those to removed pages lead nowhere | `tests/links.spec.ts`, `tests/removed-pages.spec.ts` |
 | Bookmarks lead to the same pages as before, in the order of the pages, and those of removed pages are gone | `tests/bookmarks.spec.ts` |
-| Office files bring no bookmarks that the converter made up | `tests/import-pptx.spec.ts` |
+| The headings of a Word file become bookmarks, and slides and sheets bring none that the converter made up | `tests/import-docx.spec.ts`, `tests/import-pptx.spec.ts` |
 | The exported file looks like the board it came from | `tests/matches-screen.spec.ts`, `tests/layers.spec.ts`, `tests/forms.spec.ts` |
 | A PDF that opens without a password is accepted, protected or not | `tests/restricted.spec.ts` |
 | Files added while others are read wait their turn, and the export waits for all of them | `tests/unsaved-work.spec.ts` |

@@ -11,7 +11,7 @@
  *  the whole path ran — pick file, recognize Word, fetch the engine, convert,
  *  parse, paginate, draw.
  *
- *  Neither test is told how many pages to expect. The page count is the thing
+ *  The first two are not told how many pages to expect. The page count is the thing
  *  under test in the second one, so it comes from the document itself:
  *  docProps/app.xml records the count the authoring application laid the
  *  document out to, which is what it printed to on the desktop it came from. */
@@ -22,6 +22,8 @@ import type { Page } from 'playwright'
 import {
   addFiles,
   corpusFile,
+  droppedFile,
+  exportedPdf,
   openApp,
   refusals,
   tileCount,
@@ -30,6 +32,7 @@ import {
   type ServedApp,
 } from './app-harness'
 import { declaredPageCount } from '../scripts/ooxml.mjs'
+import { chaptersOf, corpusBytes, withPart } from './helpers'
 
 /** A page rendered from a converted document has ink on it; how much depends
  *  on the document, but a page carrying a heading and two paragraphs covers
@@ -170,5 +173,23 @@ it('lands every Word document in the corpus within a page of its printed count',
     + landed.map((r) => `  ${r.document}\tdeclared ${r.declared}\tlanded ${r.pages}`).join('\n'),
   ).toEqual([])
 
+  await context.close()
+}, 300_000)
+
+it('makes the headings bookmarks, and slides beside them none', async () => {
+  const context = await app.browser.newContext()
+  const page = await openApp(context, app.origin)
+  // People press Enter after a heading, and leave an empty one behind.
+  const memo = await withPart(corpusBytes('memo.docx'), 'word/document.xml', (xml) => (
+    xml.replace('<w:body>', '<w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr></w:p>')))
+
+  await addFiles(page, [await corpusFile('agenda.pptx'), droppedFile('memo.docx', memo)])
+  expect(await refusals(page)).toEqual([])
+  const slides = await page.locator('.tile-label', { hasText: 'agenda.pptx' }).count()
+
+  expect(await chaptersOf(await exportedPdf(page))).toEqual([
+    ['Internal memo: Q3 venue move', slides, ['What changes', slides], ['Session schedule', slides]],
+    ['Second page: logistics detail', slides + 1],
+  ])
   await context.close()
 }, 300_000)
