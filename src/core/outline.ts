@@ -1,12 +1,12 @@
-import type { PDFArray, PDFDict, PDFDocument, PDFObject, PDFRef } from 'pdf-lib'
+import type { PDFDict, PDFDocument, PDFObject, PDFRef } from 'pdf-lib'
 import type { PdfLib } from './pdf-lib'
+import { placeFinder, type Place } from './places'
 
 /** One bookmark of a file, read out of it. Nothing here points into the file,
  *  so a title that is left out cannot come along with something else. */
 export type Chapter = {
   readonly title: string
-  /** The page it leads to, from 0, and how that page is shown. */
-  readonly target: { readonly pageIndex: number; readonly view: readonly PDFObject[] } | null
+  readonly target: Place | null
   readonly open: boolean
   /** Its colour, and whether it is bold or italic. */
   readonly looks: Readonly<Record<string, readonly number[] | number>>
@@ -19,27 +19,9 @@ export type Places = ReadonlyMap<number, { readonly position: number; readonly r
 /** Read the bookmarks of a document. Do it before its pages are copied, for
  *  that empties the pages nobody wants (src/core/copy-pages.ts). */
 export function readOutline(lib: PdfLib, donor: PDFDocument): Chapter[] {
-  const { PDFName, PDFDict, PDFArray, PDFRef, PDFNumber, PDFString, PDFHexString, PDFNull } = lib
+  const { PDFName, PDFDict, PDFArray, PDFNumber, PDFString, PDFHexString } = lib
   const get = (dict: PDFDict, key: string) => dict.lookup(PDFName.of(key))
-  const pageIndexes = new Map(donor.getPages().map((page, index) => [page.ref, index]))
-  const isText = (value: unknown) => value instanceof PDFString || value instanceof PDFHexString
-  const named = namedPlaces(lib, donor)
-
-  const targetOf = (item: PDFDict): Chapter['target'] => {
-    const action = get(item, 'A')
-    const leadsInside = action instanceof PDFDict && get(action, 'S') === PDFName.of('GoTo')
-    let place = get(item, 'Dest') ?? (leadsInside ? get(action, 'D') : undefined)
-    if (place instanceof PDFName || isText(place)) place = named(place as PDFObject)
-    if (place instanceof PDFDict) place = get(place, 'D')
-    if (!(place instanceof PDFArray) || place.size() === 0) return null
-    const page = place.get(0)
-    const pageIndex = page instanceof PDFRef ? pageIndexes.get(page)
-      : page instanceof PDFNumber && page.asNumber() < pageIndexes.size ? page.asNumber() : undefined
-    if (pageIndex === undefined) return null
-    const view = Array.from({ length: place.size() - 1 }, (_, index) => (place as PDFArray).lookup(index + 1))
-      .map((value) => (value instanceof PDFNumber || value instanceof PDFName ? value : PDFNull))
-    return { pageIndex, view }
-  }
+  const placeOf = placeFinder(lib, donor)
 
   const looksOf = (item: PDFDict): Chapter['looks'] => {
     const [colour, style] = [get(item, 'C'), get(item, 'F')]
@@ -61,7 +43,7 @@ export function readOutline(lib: PdfLib, donor: PDFDocument): Chapter[] {
       const [title, count] = [get(item, 'Title'), get(item, 'Count')]
       chapters.push({
         title: title instanceof PDFString || title instanceof PDFHexString ? title.decodeText() : '',
-        target: targetOf(item),
+        target: placeOf(item)?.place ?? null,
         open: count instanceof PDFNumber && count.asNumber() > 0,
         looks: looksOf(item),
         under: listUnder(item),
@@ -72,35 +54,6 @@ export function readOutline(lib: PdfLib, donor: PDFDocument): Chapter[] {
   }
   const top = get(donor.catalog, 'Outlines')
   return top instanceof PDFDict ? listUnder(top) : []
-}
-
-/** Look up a place that has a name. A file keeps them in a tree under strings,
- *  and an old one in a plain list. */
-function namedPlaces(lib: PdfLib, donor: PDFDocument): (name: PDFObject) => PDFObject | undefined {
-  const { PDFName, PDFDict, PDFArray, PDFString, PDFHexString } = lib
-  const keyOf = (name: unknown) => (
-    name instanceof PDFString || name instanceof PDFHexString ? name.asBytes().join() : undefined)
-  const inTree = new Map<string, PDFObject | undefined>()
-  const seen = new Set<PDFDict>()
-  const walk = (node: unknown): void => {
-    if (!(node instanceof PDFDict) || seen.has(node)) return
-    seen.add(node)
-    const [names, kids] = [node.lookup(PDFName.of('Names')), node.lookup(PDFName.of('Kids'))]
-    if (names instanceof PDFArray) {
-      for (let index = 0; index + 1 < names.size(); index += 2) {
-        const key = keyOf(names.lookup(index))
-        if (key !== undefined) inTree.set(key, names.lookup(index + 1))
-      }
-    }
-    if (kids instanceof PDFArray) for (let index = 0; index < kids.size(); index += 1) walk(kids.lookup(index))
-  }
-  const all = donor.catalog.lookup(PDFName.of('Names'))
-  if (all instanceof PDFDict) walk(all.lookup(PDFName.of('Dests')))
-  const list = donor.catalog.lookup(PDFName.of('Dests'))
-  return (name) => {
-    if (name instanceof PDFName) return list instanceof PDFDict ? list.lookup(name) : undefined
-    return inTree.get(keyOf(name) ?? '')
-  }
 }
 
 /** A bookmark that stays, and where in the new file it belongs. */

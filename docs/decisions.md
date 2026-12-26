@@ -40,7 +40,7 @@ The owner chose it. It covers the code in this repository. The converter keeps i
 
 ## 10. Export copies pages with its own code (2026-12-25)
 
-pdf-lib copies whatever a page points at: the pages its links lead to, and every field of a form. A removed page stayed in the file that way, unseen and readable. `src/core/copy-pages.ts` empties the unwanted pages first. Links between kept pages work. Form fields that can still be filled in, and signatures, do not survive a merge. Bookmarks did not either, until decision 25.
+pdf-lib copies whatever a page points at: the pages its links lead to, and every field of a form. A removed page stayed in the file that way, unseen and readable. `src/core/copy-pages.ts` empties the unwanted pages first. Links between kept pages work, also those that give their page a name or a number, as the contents pages of LaTeX do: the copy says the page itself, for the list of names stays behind. Form fields that can still be filled in, and signatures, do not survive a merge. Bookmarks did not either, until decision 25.
 
 ## 11. An image page is never larger than A4 (2026-12-25)
 
