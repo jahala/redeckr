@@ -152,6 +152,6 @@ This replaces decision 6. A scan of 100 pages (A4, 300 dpi, 124 MB) took 23 seco
 
 ## 27. A LibreOffice that gets stuck is started again (2026-12-26)
 
-About one start in 400 stops inside LibreOffice, a second after its threads begin, without an error. We saw it once in 376 fresh starts here, and it had stopped two test runs before. The page then said "Converting…" for ever. The program comes to us compiled, and its threads could not be looked into while they stood still, so the cause is not known.
+About one start in a thousand stops inside LibreOffice, a second after its threads begin, without an error. We saw it once in 1040 fresh starts on a laptop, and it had stopped two test runs before. The page then said "Converting…" for ever. The program comes to us compiled, and its threads could not be looked into while they stood still, so the cause is not known.
 
-The page now gives it 30 seconds from the moment that it has all it needs. A start takes about four. Then the page removes it and starts a new one, with 60 seconds, and a last one with 120. More time each round is for devices that are only slow. The three numbers are a guess, and no slow phone has been measured.
+The page now gives it 30 seconds from the moment that it has all it needs. A start takes about four. Then the page removes it and starts a new one, with 60 seconds, and a last one with 120. More time each round is for devices that are only slow. The three numbers are a guess, and no slow phone has been measured. The tests cause the fault by hand: it did not come back by itself in the 664 starts after the change.
