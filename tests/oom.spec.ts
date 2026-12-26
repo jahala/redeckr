@@ -87,7 +87,7 @@ it('says what to do with a file that is not what its name says', async () => {
 }, 200_000)
 
 /** Cut the line between the page and the first LibreOffices while they start.
- *  About one start in 400 stops there by itself, and never says that it did. */
+ *  About one start in a thousand stops there by itself, and never says that it did. */
 async function openWithStuckStarts(stuck: number) {
   const context = await app.browser.newContext()
   await context.clock.install()

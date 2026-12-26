@@ -248,9 +248,10 @@ function hearEveryError(inside: EngineWindow, stop: (cause: unknown) => void): v
 }
 
 /** How long LibreOffice may take to start, in milliseconds, once everything it
- *  needs is there. It takes about four seconds. About one start in 400 gets stuck
- *  inside LibreOffice, which then never says a word (tests/oom.spec.ts). So a new
- *  one takes its place, with more time in case the device is only slow. */
+ *  needs is there. It takes about four seconds. About one start in a thousand
+ *  gets stuck inside LibreOffice, which then never says a word
+ *  (tests/oom.spec.ts). So a new one takes its place, with more time in case the
+ *  device is only slow. */
 const PATIENCE = [30_000, 60_000, 120_000]
 
 /** Start a LibreOffice that has these fonts, in the place of the one before. */
