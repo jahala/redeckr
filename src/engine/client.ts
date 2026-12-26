@@ -69,18 +69,20 @@ async function requireEngine(): Promise<Installed> {
 const NOT_ISOLATED = 'the page has to be loaded once more before it can do this.'
   + ' Export the pages you have, reload the page, and add the file again.'
   + ' If you read this a second time, this browser cannot convert office files.'
+/** What a person can do without this app. */
+const ELSEWHERE = ' Open it in the program it was made with, save it as a PDF, and add that.'
+const OR_ELSEWHERE = ', or save the file as a PDF in the program it was made with, and add that.'
 const NO_WEBGL = 'the office converter needs WebGL, and this browser has it switched off or does not offer it.'
-  + ' Try another browser, or save the file as a PDF in the program it was made with, and add that.'
+  + ` Try another browser${OR_ELSEWHERE}`
 const NOT_DOWNLOADED = 'the office converter could not be downloaded.'
   + ' Check your connection, then add the file again.'
 const NO_MEMORY = 'this device has too little free memory for the office converter.'
-  + ' Close other tabs and programs, or save the file as a PDF in the program it was made with, and add that.'
-const STOPPED = 'it needs more than the converter can handle in a browser.'
-  + ' Open it in the program it was made with, save it as a PDF, and add that.'
+  + ` Close other tabs and programs${OR_ELSEWHERE}`
+const STOPPED = `it needs more than the converter can handle in a browser.${ELSEWHERE}`
 
 const NOT_WANTED = 'the office converter was not downloaded.'
 
-const UNREADABLE = 'the converter could not read it. Open it in the program it was made with, save it as a PDF, and add that.'
+const UNREADABLE = `the converter could not read it.${ELSEWHERE}`
 
 /** The office thread answers every job by id; see public/engine/office-thread.js. */
 type ThreadMessage =
@@ -318,8 +320,8 @@ async function start(
       inside.FS.mkdirTree(FONTS) // LibreOffice's own files come later.
       for (const [name, bytes] of letters) inside.FS.writeFile(`${FONTS}/${name}`, bytes)
     }]
-    let gotStuck = (): void => {}
-    const stuck = new Promise<null>((resolve) => { gotStuck = () => resolve(null) })
+    let gotStuck = (_nothing: null): void => {}
+    const stuck = new Promise<null>((resolve) => { gotStuck = resolve })
     helper.Module.instantiateWasm = (imports, done) => {
       // Each window has its own kind of module, and LibreOffice takes only its own.
       const compiled = program === null ? null : inside.structuredClone(program)
@@ -328,7 +330,7 @@ async function start(
         : inside.WebAssembly.instantiate(compiled, imports).then((instance) => ({ instance, module: compiled }))
       ready.then(({ instance, module }) => {
         program = module
-        clock = setTimeout(gotStuck, patience)
+        clock = setTimeout(gotStuck, patience, null)
         done(instance, module)
       }).catch(stop)
       return {} // "The exports come later", in the words of soffice.js.
