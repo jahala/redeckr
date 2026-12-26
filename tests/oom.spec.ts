@@ -1,4 +1,5 @@
-/** A document that needs more memory than the converter has.
+/** A document that needs more memory than the converter has, and a converter that
+ *  gets stuck while it starts.
  *
  *  LibreOffice gets a fixed amount and stops for good when it runs out. The
  *  person must be told in words, and the next document must still convert. */
@@ -81,6 +82,54 @@ it('says what to do with a file that is not what its name says', async () => {
   await addFiles(page, [droppedFile('broken.pptx', Buffer.from('PK\x03\x04 and nothing after it'))])
   expect(await refusals(page)).toEqual([
     'broken.pptx could not be converted, because the converter could not read it.'
+      + ' Open it in the program it was made with, save it as a PDF, and add that.',
+  ])
+}, 200_000)
+
+/** Cut the line between the page and the first LibreOffices while they start.
+ *  About one start in 400 stops there by itself, and never says that it did. */
+async function openWithStuckStarts(stuck: number) {
+  const context = await app.browser.newContext()
+  await context.clock.install()
+  await context.addInitScript((count) => {
+    const main = window.top as Window & { stuck?: number }
+    if (window === main) return
+    window.Worker = class extends Worker {
+      override postMessage(message: { cmd?: string }, transfer?: StructuredSerializeOptions | Transferable[]): void {
+        if (message.cmd === 'LOWA-channel' && (main.stuck ?? 0) < count) {
+          main.stuck = (main.stuck ?? 0) + 1
+          console.info('stuck')
+          return
+        }
+        super.postMessage(message, transfer as Transferable[])
+      }
+    }
+  }, stuck)
+  return openApp(context, app.origin)
+}
+
+it('starts LibreOffice again when it got stuck', async () => {
+  const page = await openWithStuckStarts(1)
+  const stuck = page.waitForEvent('console', (message) => message.text() === 'stuck')
+  const added = addFiles(page, [await corpusFile('memo.docx')])
+  await stuck
+  await page.clock.fastForward(30_000)
+  await added
+  expect(await refusals(page)).toEqual([])
+  expect(await tileCount(page)).toBe(2)
+  expect(await page.locator('.engine-frame').count(), 'the stuck one is gone').toBe(1)
+}, 200_000)
+
+it('says what to do when LibreOffice gets stuck every time', async () => {
+  const page = await openWithStuckStarts(3)
+  const added = addFiles(page, [await corpusFile('memo.docx')])
+  for (const patience of [30_000, 60_000, 120_000]) {
+    await page.waitForEvent('console', (message) => message.text() === 'stuck')
+    await page.clock.fastForward(patience)
+  }
+  await added
+  expect(await refusals(page)).toEqual([
+    'memo.docx could not be converted, because it needs more than the converter can handle in a browser.'
       + ' Open it in the program it was made with, save it as a PDF, and add that.',
   ])
 }, 200_000)
