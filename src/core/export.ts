@@ -1,6 +1,7 @@
 import type { PDFPage, PDFRef } from 'pdf-lib'
 import { copyPagesInto } from './copy-pages'
 import { addImagePage, embedImage, type EmbeddedImage } from './image-page'
+import { openPdf } from './open-pdf'
 import { readOutline, writeOutline, type Chapter } from './outline'
 import { pdfLib } from './pdf-lib'
 import type { Assembly, PageRef, Source } from './types'
@@ -59,7 +60,7 @@ export async function exportPdf(
       .filter((ref) => ref.sourceId === source.id)
       .map((ref) => ref.pageIndex)
     if (source.kind === 'pdf') {
-      const document = await PDFDocument.load(source.bytes)
+      const document = await openPdf(lib, source.bytes)
       outlines.set(source.id, { chapters: readOutline(lib, document), places: new Map() })
       copiesBySource.set(source.id, await copyPagesInto(lib, output, document, indices))
     } else {

@@ -1,4 +1,5 @@
 import { isLockedOffice, officeFormatOf, type OfficeConverter } from './office'
+import { openPdf } from './open-pdf'
 import { pdfLib } from './pdf-lib'
 import { isWholePng } from './png'
 import type { Loaded, Source, SourceKind } from './types'
@@ -17,6 +18,7 @@ function startsWith(bytes: Uint8Array, prefix: readonly number[]): boolean {
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 const JPEG_MAGIC = [0xff, 0xd8, 0xff]
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46] // %PDF
+const ZIP_MAGIC = [0x50, 0x4b] // PK
 
 /** What the bytes claim to be, from their magic number alone. */
 export function sniffKind(bytes: Uint8Array): SourceKind | null {
@@ -24,6 +26,14 @@ export function sniffKind(bytes: Uint8Array): SourceKind | null {
   if (startsWith(bytes, PNG_MAGIC)) return 'png'
   if (startsWith(bytes, JPEG_MAGIC)) return 'jpeg'
   return null
+}
+
+/** Whether a PDF begins after something else, such as the lines a mail or web
+ *  server put before it. Readers look for the beginning in the first 1024 bytes.
+ *  A zip file may well hold a PDF there, and is not one. */
+function beginsLate(bytes: Uint8Array): boolean {
+  if (startsWith(bytes, ZIP_MAGIC)) return false
+  return new TextDecoder('latin1').decode(bytes.subarray(0, 1024)).includes('%PDF-')
 }
 
 /** The kind of image these bytes are, when it is one the app cannot read. */
@@ -70,9 +80,9 @@ export type Unlocker = (bytes: Uint8Array) => Promise<Uint8Array | null>
  *  silently salvaged into a pack that may not open elsewhere. Counting pages is
  *  part of it, because a file can parse and still be missing its page tree. */
 async function countPages(bytes: Uint8Array): Promise<number | null> {
-  const { PDFDocument } = await pdfLib()
+  const lib = await pdfLib()
   try {
-    return (await PDFDocument.load(bytes, { throwOnInvalidObject: true })).getPageCount()
+    return (await openPdf(lib, bytes)).getPageCount()
   } catch {
     return null
   }
@@ -174,6 +184,7 @@ export async function loadSource(
     return loadPdf(pdf, name)
   }
 
+  if (beginsLate(bytes)) return loadPdf(bytes, name, unlock)
   if (isLockedOffice(bytes, name)) return passwordProtected(name)
   const image = unreadableImage(bytes)
   if (image !== null) {
